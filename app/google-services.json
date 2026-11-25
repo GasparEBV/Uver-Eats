@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "609725491485",
+    "project_id": "uver-eats",
+    "storage_bucket": "uver-eats.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609725491485:android:e8b3cc305270d8be1b19f4",
+        "android_client_info": {
+          "package_name": "com.example.uvereats"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnsk5NmPivfxwP6NYP6aSPugvXmCp3zZo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

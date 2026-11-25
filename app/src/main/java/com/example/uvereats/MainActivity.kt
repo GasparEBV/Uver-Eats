@@ -40,5 +40,24 @@ class MainActivity : AppCompatActivity() {
         TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
             tab.text = if (position == 0) "Directorio" else "Mapa"
         }.attach()
+
+        val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "COMPRADOR"
+
+        when (rolUsuario) {
+            "VENDEDOR" -> {
+                binding.btnQuieroVender.visibility = android.view.View.VISIBLE
+                binding.btnQuieroVender.text = "+ Vender"
+                binding.btnQuieroVender.setOnClickListener {
+                    startActivity(android.content.Intent(this, com.example.uvereats.ui.pos.PublicarProductoActivity::class.java))
+                }
+            }
+            "MODERADOR" -> {
+                binding.btnQuieroVender.visibility = android.view.View.VISIBLE
+                binding.btnQuieroVender.text = "Moderar"
+            }
+            else -> {
+                binding.btnQuieroVender.visibility = android.view.View.GONE
+            }
+        }
     }
 }
