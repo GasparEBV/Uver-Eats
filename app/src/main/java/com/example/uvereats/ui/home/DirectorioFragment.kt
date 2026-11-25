@@ -58,13 +58,14 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
             todasLasPublicaciones
         } else {
             todasLasPublicaciones.filter { pub ->
-                pub.nombreProducto.lowercase().contains(filtro) ||
-                        pub.descripcion.lowercase().contains(filtro)
+                pub.nombreTienda.lowercase().contains(filtro) ||
+                        pub.descripcion.lowercase().contains(filtro) ||
+                        pub.productos.any { it.nombre.lowercase().contains(filtro) }
             }
         }
 
         adapter.actualizarLista(filtradas)
-        binding.tvContadorVendedores.text = "Publicaciones activas (${filtradas.size})"
+        binding.tvContadorVendedores.text = "Tiendas activas (${filtradas.size})"
         binding.tvSinResultados.visibility = if (filtradas.isEmpty()) View.VISIBLE else View.GONE
     }
 

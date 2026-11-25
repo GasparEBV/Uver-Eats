@@ -15,16 +15,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:text="Publicar en UVer Eats"
+            android:text="Configurar tu puesto / tienda"
             android:textColor="#153E75"
             android:textSize="22sp"
             android:textStyle="bold" />
 
-        <!-- Foto de perfil del vendedor -->
+        <!-- Foto de perfil y nombre de tienda -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -42,31 +42,97 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:text="Foto de perfil"
+                android:text="Foto de perfil / logo"
                 android:textAllCaps="false" />
         </LinearLayout>
 
         <EditText
-            android:id="@+id/etNombreProducto"
+            android:id="@+id/etNombreTienda"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginBottom="10dp"
-            android:hint="Nombre del producto (ej. Chilaquiles verdes)" />
+            android:layout_marginBottom="14dp"
+            android:hint="Nombre de tu tienda o apodo (ej. Antojitos Ana)" />
 
-        <EditText
-            android:id="@+id/etPrecio"
+        <!-- Selector fácil de horario con reloj -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="Horario de venta:"
+            android:textColor="#1E293B"
+            android:textStyle="bold" />
+
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="10dp"
-            android:hint="Precio ($ MXN)"
-            android:inputType="numberDecimal" />
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHoraApertura"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Abre: 08:00"
+                android:textAllCaps="false"
+                android:textColor="#153E75" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHoraCierre"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Cierra: 16:00"
+                android:textAllCaps="false"
+                android:textColor="#153E75" />
+        </LinearLayout>
+
+        <!-- Modalidad de entrega -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Modalidad de entrega:"
+            android:textColor="#1E293B"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgModalidad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbZonaFija"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Vendo en una zona fija del campus" />
+
+            <RadioButton
+                android:id="@+id/rbPuntoEncuentro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hago entregas a un punto de encuentro" />
+
+            <RadioButton
+                android:id="@+id/rbAmbos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ambas (zona fija y punto de encuentro)" />
+        </RadioGroup>
 
         <EditText
             android:id="@+id/etDescripcion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:hint="Detalles, horario o referencia de ubicación"
+            android:hint="Referencias de ubicación o puntos de entrega"
             android:minLines="2" />
 
         <EditText
@@ -82,13 +148,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            android:text="Foto de dónde te ubicas a vender:"
+            android:text="Foto de referencia de tu punto de venta:"
+            android:textColor="#1E293B"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/ivFotoUbicacion"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="130dp"
             android:layout_marginBottom="8dp"
             android:background="#E2E8F0"
             android:scaleType="centerCrop"
@@ -99,39 +166,35 @@
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="18dp"
             android:text="Subir foto del lugar / puesto"
             android:textAllCaps="false" />
 
-        <!-- Una o varias fotos del producto -->
+        <!-- Lista dinámica de productos -->
         <TextView
-            android:id="@+id/tvContadorFotos"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:text="Fotos del producto: 0 seleccionadas"
+            android:layout_marginBottom="8dp"
+            android:text="Tus productos (nombre, precio, detalles y foto):"
+            android:textColor="#1E293B"
             android:textStyle="bold" />
 
-        <HorizontalScrollView
+        <LinearLayout
+            android:id="@+id/contenedorProductosForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp">
-
-            <LinearLayout
-                android:id="@+id/contenedorMiniaturas"
-                android:layout_width="wrap_content"
-                android:layout_height="90dp"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+            android:orientation="vertical" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSeleccionarProductos"
+            android:id="@+id/btnAgregarProductoForm"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:text="Seleccionar 1 o varias fotos del producto"
-            android:textAllCaps="false" />
+            android:layout_height="48dp"
+            android:layout_marginBottom="18dp"
+            android:text="+ Agregar otro producto"
+            android:textAllCaps="false"
+            android:textColor="#0F766E"
+            app:strokeColor="#0F766E" />
 
         <!-- Ubicación GPS -->
         <TextView
@@ -157,7 +220,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:backgroundTint="#153E75"
-            android:text="Publicar producto"
+            android:text="Enviar publicación a revisión"
             android:textAllCaps="false"
             android:textSize="16sp"
             app:cornerRadius="12dp" />

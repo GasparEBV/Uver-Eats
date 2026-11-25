@@ -28,7 +28,8 @@ class ModeradorActivity : AppCompatActivity() {
             lista = emptyList(),
             onAprobar = { pub -> cambiarEstadoPublicacion(pub, aprobar = true) },
             onRechazar = { pub -> cambiarEstadoPublicacion(pub, aprobar = false) },
-            onEliminar = { pub -> confirmarEliminacion(pub) }
+            onEliminar = { pub -> confirmarEliminacion(pub) },
+            onAlternarVerificado = { pub -> alternarVerificacion(pub) }
         )
 
         binding.rvPendientes.layoutManager = LinearLayoutManager(this)
@@ -98,7 +99,7 @@ class ModeradorActivity : AppCompatActivity() {
     private fun confirmarEliminacion(pub: Publicacion) {
         AlertDialog.Builder(this)
             .setTitle("Eliminar publicación activa")
-            .setMessage("¿Seguro que deseas eliminar \"${pub.nombreProducto}\"? Desaparecerá del directorio y del mapa.")
+            .setMessage("¿Seguro que deseas eliminar \"${pub.nombreTienda}\"? Desaparecerá del directorio y del mapa.")
             .setPositiveButton("Eliminar") { _, _ ->
                 db.collection("publicaciones").document(pub.id)
                     .delete()
@@ -111,6 +112,20 @@ class ModeradorActivity : AppCompatActivity() {
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    private fun alternarVerificacion(pub: Publicacion) {
+        val nuevoEstadoVerificado = !pub.verificado
+        db.collection("publicaciones").document(pub.id)
+            .update("verificado", nuevoEstadoVerificado)
+            .addOnSuccessListener {
+                val msg = if (nuevoEstadoVerificado) {
+                    "Vendedor verificado con insignia ✓"
+                } else {
+                    "Verificación removida"
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
     }
 
     override fun onDestroy() {

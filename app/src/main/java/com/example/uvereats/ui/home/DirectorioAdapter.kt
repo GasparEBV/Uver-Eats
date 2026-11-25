@@ -1,16 +1,26 @@
 package com.example.uvereats.ui.home
 
+import android.content.Context
+import android.graphics.Color
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RatingBar
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
-import com.example.uvereats.R
+import com.example.uvereats.databinding.ItemProductoPublicoBinding
 import com.example.uvereats.databinding.ItemPublicacionDirectorioBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
+import com.example.uvereats.utils.ImageZoomDialog
 import com.example.uvereats.utils.WhatsAppHelper
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import java.util.Locale
 
 class DirectorioAdapter(
     private var lista: List<Publicacion>
@@ -31,55 +41,119 @@ class DirectorioAdapter(
         val b = holder.binding
         val context = b.root.context
 
-        b.tvDirProducto.text = pub.nombreProducto
-        b.tvDirPrecio.text = "$${String.format("%.2f", pub.precio)} MXN"
+        b.tvDirTienda.text = pub.nombreTienda
+        b.tvDirVerificado.visibility = if (pub.verificado) View.VISIBLE else View.GONE
+        b.tvDirHorarioTexto.text = "Horario: ${pub.horaApertura} - ${pub.horaCierre}"
+        b.tvDirModalidad.text = HorarioUtils.textoModalidad(pub.modalidadEntrega)
         b.tvDirDescripcion.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
 
-        // Foto de perfil
+        // Estado Abierto / Cerrado automático
+        val abierto = HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)
+        if (abierto) {
+            b.tvDirEstadoHorario.text = "Abierto"
+            b.tvDirEstadoHorario.setBackgroundColor(Color.parseColor("#DCFCE7"))
+            b.tvDirEstadoHorario.setTextColor(Color.parseColor("#166534"))
+        } else {
+            b.tvDirEstadoHorario.text = "Cerrado"
+            b.tvDirEstadoHorario.setBackgroundColor(Color.parseColor("#FEE2E2"))
+            b.tvDirEstadoHorario.setTextColor(Color.parseColor("#991B1B"))
+        }
+
+        // Promedio de estrellas
+        val promedio = pub.calcularPromedioEstrellas()
+        val total = pub.calificaciones.size
+        b.tvDirCalificacion.text = if (total > 0) {
+            String.format(Locale.getDefault(), "★ %.1f (%d)", promedio, total)
+        } else {
+            "★ Nuevo"
+        }
+
+        b.btnDirCalificar.setOnClickListener {
+            mostrarDialogoCalificacion(context, pub)
+        }
+
+        // Foto de perfil + zoom
         val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
         if (bmpPerfil != null) {
             b.ivDirPerfil.setImageBitmap(bmpPerfil)
+            b.ivDirPerfil.setOnClickListener { ImageZoomDialog.mostrar(context, bmpPerfil) }
         } else {
             b.ivDirPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
+            b.ivDirPerfil.setOnClickListener(null)
         }
 
-        // Foto del lugar de venta
+        // Foto de ubicación + zoom
         val bmpUbicacion = ImageUtils.base64ToBitmap(pub.fotoUbicacionBase64)
         if (bmpUbicacion != null) {
             b.tvLabelDirUbicacion.visibility = View.VISIBLE
             b.ivDirUbicacion.visibility = View.VISIBLE
             b.ivDirUbicacion.setImageBitmap(bmpUbicacion)
+            b.ivDirUbicacion.setOnClickListener { ImageZoomDialog.mostrar(context, bmpUbicacion) }
         } else {
             b.tvLabelDirUbicacion.visibility = View.GONE
             b.ivDirUbicacion.visibility = View.GONE
         }
 
-        // Galería de fotos del producto
-        b.layoutDirFotosProductos.removeAllViews()
-        if (pub.fotosProductosBase64.isNotEmpty()) {
-            b.tvLabelDirProductos.visibility = View.VISIBLE
-            b.scrollDirProductos.visibility = View.VISIBLE
+        // Lista de productos + zoom en cada imagen
+        b.contenedorDirProductos.removeAllViews()
+        val inflater = LayoutInflater.from(context)
+        for (prod in pub.productos) {
+            val prodBinding = ItemProductoPublicoBinding.inflate(inflater, b.contenedorDirProductos, false)
+            prodBinding.tvProdPubNombre.text = prod.nombre
+            prodBinding.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
+            prodBinding.tvProdPubDetalles.text = prod.detalles.ifEmpty { "Sin detalles adicionales" }
 
-            for (fotoBase64 in pub.fotosProductosBase64) {
-                val bmp = ImageUtils.base64ToBitmap(fotoBase64) ?: continue
-                val img = ImageView(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(240, 240).apply {
-                        marginEnd = 12
-                    }
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setImageBitmap(bmp)
+            val bmpProd = ImageUtils.base64ToBitmap(prod.imagenBase64)
+            if (bmpProd != null) {
+                prodBinding.ivProdPubImagen.setImageBitmap(bmpProd)
+                prodBinding.ivProdPubImagen.setOnClickListener {
+                    ImageZoomDialog.mostrar(context, bmpProd)
                 }
-                b.layoutDirFotosProductos.addView(img)
             }
-        } else {
-            b.tvLabelDirProductos.visibility = View.GONE
-            b.scrollDirProductos.visibility = View.GONE
+            b.contenedorDirProductos.addView(prodBinding.root)
         }
 
-        // Redirección directa a WhatsApp
         b.btnDirWhatsapp.setOnClickListener {
-            WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreProducto)
+            WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda)
         }
+    }
+
+    private fun mostrarDialogoCalificacion(context: Context, pub: Publicacion) {
+        val uidActual = FirebaseAuth.getInstance().currentUser?.uid ?: return
+
+        val layout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(48, 36, 48, 16)
+        }
+
+        val ratingBar = RatingBar(context).apply {
+            numStars = 5
+            stepSize = 1.0f
+            rating = pub.calificaciones[uidActual]?.toFloat() ?: 5.0f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        layout.addView(ratingBar)
+
+        AlertDialog.Builder(context)
+            .setTitle("Calificar a ${pub.nombreTienda}")
+            .setMessage("Selecciona de 1 a 5 estrellas:")
+            .setView(layout)
+            .setPositiveButton("Enviar") { _, _ ->
+                val estrellas = ratingBar.rating.toDouble().coerceIn(1.0, 5.0)
+                FirebaseFirestore.getInstance()
+                    .collection("publicaciones")
+                    .document(pub.id)
+                    .update("calificaciones.$uidActual", estrellas)
+                    .addOnSuccessListener {
+                        Toast.makeText(context, "Calificación guardada (${estrellas.toInt()} ★)", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     override fun getItemCount(): Int = lista.size

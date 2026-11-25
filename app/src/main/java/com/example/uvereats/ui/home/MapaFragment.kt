@@ -128,10 +128,13 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
                 val aprobadas = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
 
                 for (pub in aprobadas) {
+                    val estadoTexto = if (com.example.uvereats.utils.HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
+                    val verifTexto = if (pub.verificado) " ✓" else ""
+
                     val marker = Marker(binding.mapView).apply {
                         position = GeoPoint(pub.latitud, pub.longitud)
-                        title = "${pub.nombreProducto} ($${String.format("%.2f", pub.precio)})"
-                        snippet = pub.descripcion
+                        title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
+                        snippet = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
 
                         setOnMarkerClickListener { _, _ ->
@@ -157,19 +160,28 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     }
 
     private fun mostrarDetalleEnTarjeta(pub: Publicacion) {
-        binding.tvMapaVendedorNombre.text = "${pub.nombreProducto} • $${String.format("%.2f", pub.precio)}"
-        binding.tvMapaVendedorDetalle.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
+        val estado = if (com.example.uvereats.utils.HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
+        val verif = if (pub.verificado) " ✓" else ""
+        val prom = pub.calcularPromedioEstrellas()
+        val estrellas = if (pub.calificaciones.isNotEmpty()) String.format(" • ★ %.1f", prom) else ""
+
+        binding.tvMapaVendedorNombre.text = "${pub.nombreTienda}$verif ($estado)$estrellas"
+        binding.tvMapaVendedorDetalle.text = "${com.example.uvereats.utils.HorarioUtils.textoModalidad(pub.modalidadEntrega)} • ${pub.horaApertura}-${pub.horaCierre}"
 
         val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
         if (bmpPerfil != null) {
             binding.ivMapaPerfil.setImageBitmap(bmpPerfil)
+            binding.ivMapaPerfil.setOnClickListener {
+                com.example.uvereats.utils.ImageZoomDialog.mostrar(requireContext(), bmpPerfil)
+            }
         } else {
             binding.ivMapaPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
+            binding.ivMapaPerfil.setOnClickListener(null)
         }
 
         binding.btnMapaWhatsapp.visibility = View.VISIBLE
         binding.btnMapaWhatsapp.setOnClickListener {
-            WhatsAppHelper.abrirChat(requireContext(), pub.whatsapp, pub.nombreProducto)
+            WhatsAppHelper.abrirChat(requireContext(), pub.whatsapp, pub.nombreTienda)
         }
     }
 

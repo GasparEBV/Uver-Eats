@@ -14,7 +14,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Cabecera: Foto de perfil, nombre y precio -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -40,40 +39,37 @@
                     android:id="@+id/tvItemNombre"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre del producto"
+                    android:text="Nombre de tienda"
                     android:textColor="#0F172A"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvItemPrecio"
+                    android:id="@+id/tvItemVerificadoBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="$0.00 MXN"
-                    android:textColor="#153E75"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    android:text="✓ Vendedor Verificado"
+                    android:textColor="#0284C7"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#FEF3C7"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:text="Pendiente"
-                android:textColor="#92400E"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvItemHorarioModalidad"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="08:00 - 16:00 • Zona fija"
+                    android:textColor="#153E75"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Descripción, WhatsApp y coordenadas -->
         <TextView
             android:id="@+id/tvItemDescripcion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="Descripción del producto y referencia"
+            android:layout_marginTop="8dp"
+            android:text="Descripción"
             android:textColor="#334155"
             android:textSize="14sp" />
 
@@ -81,7 +77,7 @@
             android:id="@+id/tvItemWhatsapp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:text="WhatsApp: 2290000000"
             android:textColor="#0F766E"
             android:textSize="13sp"
@@ -91,57 +87,52 @@
             android:id="@+id/tvItemCoordenadas"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
             android:text="GPS: 19.1652, -96.1144"
             android:textColor="#64748B"
             android:textSize="12sp" />
 
-        <!-- Foto del lugar donde vende -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:text="Foto de ubicación en el campus:"
-            android:textColor="#475569"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
         <ImageView
             android:id="@+id/ivItemUbicacion"
             android:layout_width="match_parent"
-            android:layout_height="130dp"
+            android:layout_height="120dp"
+            android:layout_marginTop="8dp"
             android:background="#F1F5F9"
-            android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_mapmode" />
+            android:scaleType="centerCrop" />
 
-        <!-- Fotos de los productos -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:layout_marginBottom="4dp"
-            android:text="Fotos del producto:"
+            android:text="Productos incluidos:"
             android:textColor="#475569"
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <HorizontalScrollView
+        <LinearLayout
+            android:id="@+id/contenedorProductosMod"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
-            <LinearLayout
-                android:id="@+id/contenedorFotosProducto"
-                android:layout_width="wrap_content"
-                android:layout_height="95dp"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+        <!-- Botón de verificación de confianza -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVerificarVendedor"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:text="✓ Verificar vendedor"
+            android:textAllCaps="false"
+            android:textColor="#0284C7"
+            app:cornerRadius="10dp"
+            app:strokeColor="#0284C7" />
 
-        <!-- Botones de decisión -->
+        <!-- Botones de aprobar / rechazar / eliminar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton

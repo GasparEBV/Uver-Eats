@@ -41,18 +41,20 @@ class MainActivity : AppCompatActivity() {
 
         val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "ESTUDIANTE"
 
+        // Todos los usuarios (incluidos moderadores) pueden publicar productos
+        binding.btnQuieroVender.visibility = View.VISIBLE
+        binding.btnQuieroVender.setOnClickListener {
+            startActivity(Intent(this, PublicarProductoActivity::class.java))
+        }
+
+        // Botón adicional exclusivo para moderadores
         if (rolUsuario == "MODERADOR") {
-            binding.btnQuieroVender.visibility = View.VISIBLE
-            binding.btnQuieroVender.text = "Moderar"
-            binding.btnQuieroVender.setOnClickListener {
+            binding.btnModerar.visibility = View.VISIBLE
+            binding.btnModerar.setOnClickListener {
                 startActivity(Intent(this, ModeradorActivity::class.java))
             }
         } else {
-            binding.btnQuieroVender.visibility = View.VISIBLE
-            binding.btnQuieroVender.text = "+ Vender"
-            binding.btnQuieroVender.setOnClickListener {
-                startActivity(Intent(this, PublicarProductoActivity::class.java))
-            }
+            binding.btnModerar.visibility = View.GONE
         }
 
         binding.btnCerrarSesion.setOnClickListener {

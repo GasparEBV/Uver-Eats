@@ -26,8 +26,8 @@ class MisPublicacionesAdapter(
         val pub = lista[position]
         val b = holder.binding
 
-        b.tvMiNombre.text = pub.nombreProducto
-        b.tvMiPrecio.text = "$${String.format("%.2f", pub.precio)} MXN"
+        b.tvMiNombre.text = pub.nombreTienda
+        b.tvMiPrecio.text = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
         b.tvMiDescripcion.text = pub.descripcion.ifEmpty { "Sin descripción" }
 
         when (pub.estado) {
