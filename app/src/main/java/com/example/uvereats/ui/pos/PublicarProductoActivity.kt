@@ -24,6 +24,7 @@ class PublicarProductoActivity : AppCompatActivity() {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
+    private var publicacionIdEditar: String? = null
     private var perfilBase64 = ""
     private var ubicacionBase64 = ""
     private val productosBase64 = mutableListOf<String>()
@@ -49,7 +50,6 @@ class PublicarProductoActivity : AppCompatActivity() {
             productosBase64.clear()
             binding.contenedorMiniaturas.removeAllViews()
 
-            // Limita a máximo 4 fotos para mantener ligera la carga
             for (uri in uris.take(4)) {
                 val base64 = ImageUtils.uriToBase64(this, uri, 450)
                 if (base64.isNotEmpty()) {
@@ -73,11 +73,63 @@ class PublicarProductoActivity : AppCompatActivity() {
         binding = ActivityPublicarProductoBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        publicacionIdEditar = intent.getStringExtra("PUBLICACION_ID")
+        if (publicacionIdEditar != null) {
+            binding.btnPublicar.text = "Guardar cambios y enviar a revisión"
+            cargarDatosParaEditar(publicacionIdEditar!!)
+        }
+
         binding.btnSeleccionarPerfil.setOnClickListener { pickPerfil.launch("image/*") }
         binding.btnSeleccionarUbicacion.setOnClickListener { pickUbicacion.launch("image/*") }
         binding.btnSeleccionarProductos.setOnClickListener { pickProductos.launch("image/*") }
         binding.btnCapturarGps.setOnClickListener { capturarUbicacionGps() }
         binding.btnPublicar.setOnClickListener { guardarPublicacion() }
+    }
+
+    private fun cargarDatosParaEditar(id: String) {
+        db.collection("publicaciones").document(id).get()
+            .addOnSuccessListener { doc ->
+                val pub = doc.toObject(Publicacion::class.java) ?: return@addOnSuccessListener
+
+                binding.etNombreProducto.setText(pub.nombreProducto)
+                binding.etPrecio.setText(pub.precio.toString())
+                binding.etDescripcion.setText(pub.descripcion)
+                binding.etWhatsapp.setText(pub.whatsapp)
+
+                latitudActual = pub.latitud
+                longitudActual = pub.longitud
+                binding.tvCoordenadas.text = "GPS guardado: $latitudActual, $longitudActual"
+
+                // Conservar imágenes anteriores por si el usuario solo edita texto o precio
+                perfilBase64 = pub.fotoPerfilBase64
+                ImageUtils.base64ToBitmap(perfilBase64)?.let {
+                    binding.ivFotoPerfil.setImageBitmap(it)
+                }
+
+                ubicacionBase64 = pub.fotoUbicacionBase64
+                ImageUtils.base64ToBitmap(ubicacionBase64)?.let {
+                    binding.ivFotoUbicacion.setImageBitmap(it)
+                }
+
+                productosBase64.clear()
+                binding.contenedorMiniaturas.removeAllViews()
+                for (fotoB64 in pub.fotosProductosBase64) {
+                    val bmp = ImageUtils.base64ToBitmap(fotoB64) ?: continue
+                    productosBase64.add(fotoB64)
+                    val mini = ImageView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(220, 220).apply {
+                            marginEnd = 12
+                        }
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setImageBitmap(bmp)
+                    }
+                    binding.contenedorMiniaturas.addView(mini)
+                }
+                binding.tvContadorFotos.text = "Fotos del producto: ${productosBase64.size} guardadas"
+            }
+            .addOnFailureListener {
+                Toast.makeText(this, "No se pudieron cargar los datos para editar", Toast.LENGTH_SHORT).show()
+            }
     }
 
     @SuppressLint("MissingPermission")
@@ -100,7 +152,7 @@ class PublicarProductoActivity : AppCompatActivity() {
             longitudActual = loc.longitude
             binding.tvCoordenadas.text = "GPS capturado: $latitudActual, $longitudActual"
         } else {
-            Toast.makeText(this, "No se pudo obtener señal GPS, se usará ubicación del campus", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "No se pudo obtener señal GPS, se usará la ubicación guardada", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -116,7 +168,12 @@ class PublicarProductoActivity : AppCompatActivity() {
         }
 
         binding.btnPublicar.isEnabled = false
-        val docRef = db.collection("publicaciones").document()
+
+        val docRef = if (publicacionIdEditar != null) {
+            db.collection("publicaciones").document(publicacionIdEditar!!)
+        } else {
+            db.collection("publicaciones").document()
+        }
 
         val publicacion = Publicacion(
             id = docRef.id,
@@ -136,12 +193,17 @@ class PublicarProductoActivity : AppCompatActivity() {
 
         docRef.set(publicacion)
             .addOnSuccessListener {
-                Toast.makeText(this, "Publicación enviada a revisión del moderador", Toast.LENGTH_LONG).show()
+                val mensaje = if (publicacionIdEditar != null) {
+                    "Cambios guardados y enviados nuevamente a revisión"
+                } else {
+                    "Publicación enviada a revisión del moderador"
+                }
+                Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
                 finish()
             }
             .addOnFailureListener { e ->
                 binding.btnPublicar.isEnabled = true
-                Toast.makeText(this, "Error al publicar: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 }

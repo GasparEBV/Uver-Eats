@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
-            android:text="Comercio universitario en tu campus"
+            android:text="Comunidad universitaria verificada"
             android:textColor="#64748B"
             android:textSize="14sp" />
 
@@ -43,51 +43,31 @@
                 android:padding="20dp">
 
                 <EditText
-                    android:id="@+id/etCorreo"
+                    android:id="@+id/etMatricula"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginBottom="12dp"
-                    android:hint="Correo electrónico"
-                    android:inputType="textEmailAddress" />
+                    android:hint="Matrícula UV (ej. S24001699)"
+                    android:inputType="textCapCharacters"
+                    android:maxLength="9" />
 
                 <EditText
                     android:id="@+id/etPassword"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:layout_marginBottom="16dp"
+                    android:layout_marginBottom="12dp"
                     android:hint="Contraseña (mín. 6 caracteres)"
                     android:inputType="textPassword" />
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="6dp"
-                    android:text="Selecciona tu rol (para registro nuevo):"
-                    android:textColor="#334155"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <RadioGroup
-                    android:id="@+id/rgRol"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:orientation="vertical">
-
-                    <RadioButton
-                        android:id="@+id/rbComprador"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Comprador (Ver directorio y mapa)" />
-
-                    <RadioButton
-                        android:id="@+id/rbVendedor"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Vendedor (Publicar productos y ubicación)" />
-
-                </RadioGroup>
+                    android:layout_marginBottom="18dp"
+                    android:background="#EFF6FF"
+                    android:padding="10dp"
+                    android:text="Al registrarte enviaremos un enlace de verificación a tu correo institucional (z[matrícula]@estudiantes.uv.mx)."
+                    android:textColor="#1E3A8A"
+                    android:textSize="12sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnIniciarSesion"
@@ -104,7 +84,7 @@
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:text="Crear cuenta con este rol"
+                    android:text="Registrar matrícula"
                     android:textAllCaps="false"
                     android:textColor="#153E75"
                     app:cornerRadius="12dp"

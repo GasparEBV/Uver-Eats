@@ -39,25 +39,19 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "COMPRADOR"
+        val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "ESTUDIANTE"
 
-        when (rolUsuario) {
-            "VENDEDOR" -> {
-                binding.btnQuieroVender.visibility = View.VISIBLE
-                binding.btnQuieroVender.text = "+ Vender"
-                binding.btnQuieroVender.setOnClickListener {
-                    startActivity(Intent(this, PublicarProductoActivity::class.java))
-                }
+        if (rolUsuario == "MODERADOR") {
+            binding.btnQuieroVender.visibility = View.VISIBLE
+            binding.btnQuieroVender.text = "Moderar"
+            binding.btnQuieroVender.setOnClickListener {
+                startActivity(Intent(this, ModeradorActivity::class.java))
             }
-            "MODERADOR" -> {
-                binding.btnQuieroVender.visibility = View.VISIBLE
-                binding.btnQuieroVender.text = "Moderar"
-                binding.btnQuieroVender.setOnClickListener {
-                    startActivity(Intent(this, ModeradorActivity::class.java))
-                }
-            }
-            else -> {
-                binding.btnQuieroVender.visibility = View.GONE
+        } else {
+            binding.btnQuieroVender.visibility = View.VISIBLE
+            binding.btnQuieroVender.text = "+ Vender"
+            binding.btnQuieroVender.setOnClickListener {
+                startActivity(Intent(this, PublicarProductoActivity::class.java))
             }
         }
 
@@ -71,10 +65,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.viewPager.adapter = HomePagerAdapter(this)
-        binding.viewPager.offscreenPageLimit = 1
+        binding.viewPager.offscreenPageLimit = 2
 
         TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = if (position == 0) "Directorio" else "Mapa"
+            tab.text = when (position) {
+                0 -> "Directorio"
+                1 -> "Mapa"
+                else -> "Mis Posts"
+            }
         }.attach()
     }
 }

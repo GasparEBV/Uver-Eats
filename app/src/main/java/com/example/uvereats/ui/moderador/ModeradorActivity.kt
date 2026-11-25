@@ -3,10 +3,12 @@ package com.example.uvereats.ui.moderador
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.uvereats.databinding.ActivityModeradorBinding
 import com.example.uvereats.model.Publicacion
+import com.google.android.material.tabs.TabLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
@@ -25,29 +27,53 @@ class ModeradorActivity : AppCompatActivity() {
         adapter = ModeradorAdapter(
             lista = emptyList(),
             onAprobar = { pub -> cambiarEstadoPublicacion(pub, aprobar = true) },
-            onRechazar = { pub -> cambiarEstadoPublicacion(pub, aprobar = false) }
+            onRechazar = { pub -> cambiarEstadoPublicacion(pub, aprobar = false) },
+            onEliminar = { pub -> confirmarEliminacion(pub) }
         )
 
         binding.rvPendientes.layoutManager = LinearLayoutManager(this)
         binding.rvPendientes.adapter = adapter
 
-        escucharPublicacionesPendientes()
+        binding.tabLayoutModerador.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                val verActivas = tab?.position == 1
+                escucharPublicaciones(verActivas)
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+
+        // Cargar pendientes por defecto al abrir
+        escucharPublicaciones(verActivas = false)
     }
 
-    private fun escucharPublicacionesPendientes() {
+    private fun escucharPublicaciones(verActivas: Boolean) {
+        listenerRegistration?.remove()
+        val estadoFiltro = if (verActivas) "APROBADA" else "PENDIENTE"
+
         listenerRegistration = db.collection("publicaciones")
-            .whereEqualTo("estado", "PENDIENTE")
+            .whereEqualTo("estado", estadoFiltro)
             .addSnapshotListener { snapshots, error ->
                 if (error != null) {
                     Toast.makeText(this, "Error al cargar: ${error.message}", Toast.LENGTH_SHORT).show()
                     return@addSnapshotListener
                 }
 
-                val pendientes = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
-                adapter.actualizarLista(pendientes)
+                val lista = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
+                adapter.actualizarLista(lista, activas = verActivas)
 
-                binding.tvSubtituloModerador.text = "Publicaciones pendientes: ${pendientes.size}"
-                binding.tvSinPendientes.visibility = if (pendientes.isEmpty()) View.VISIBLE else View.GONE
+                binding.tvSubtituloModerador.text = if (verActivas) {
+                    "Publicaciones activas en campus: ${lista.size}"
+                } else {
+                    "Publicaciones pendientes de revisión: ${lista.size}"
+                }
+
+                binding.tvSinPendientes.text = if (verActivas) {
+                    "No hay publicaciones activas en este momento."
+                } else {
+                    "No hay publicaciones pendientes por revisar."
+                }
+                binding.tvSinPendientes.visibility = if (lista.isEmpty()) View.VISIBLE else View.GONE
             }
     }
 
@@ -67,6 +93,24 @@ class ModeradorActivity : AppCompatActivity() {
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_SHORT).show()
             }
+    }
+
+    private fun confirmarEliminacion(pub: Publicacion) {
+        AlertDialog.Builder(this)
+            .setTitle("Eliminar publicación activa")
+            .setMessage("¿Seguro que deseas eliminar \"${pub.nombreProducto}\"? Desaparecerá del directorio y del mapa.")
+            .setPositiveButton("Eliminar") { _, _ ->
+                db.collection("publicaciones").document(pub.id)
+                    .delete()
+                    .addOnSuccessListener {
+                        Toast.makeText(this, "Publicación eliminada", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Error al eliminar: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     override fun onDestroy() {

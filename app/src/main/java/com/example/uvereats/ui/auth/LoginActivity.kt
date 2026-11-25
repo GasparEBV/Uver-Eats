@@ -3,6 +3,7 @@ package com.example.uvereats.ui.auth
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.uvereats.MainActivity
 import com.example.uvereats.databinding.ActivityLoginBinding
@@ -15,17 +16,23 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
+    private val regexMatricula = Regex("^[sS]\\d{8}$")
 
     override fun onStart() {
         super.onStart()
-        // Si ya hay una sesión activa, consulta su rol y entra directo
         val usuarioActual = auth.currentUser
         if (usuarioActual != null) {
-            db.collection("usuarios").document(usuarioActual.uid).get()
-                .addOnSuccessListener { doc ->
-                    val rol = doc.getString("rol") ?: "COMPRADOR"
-                    irAPantallaPrincipal(rol)
+            usuarioActual.reload().addOnSuccessListener {
+                if (usuarioActual.isEmailVerified) {
+                    db.collection("usuarios").document(usuarioActual.uid).get()
+                        .addOnSuccessListener { doc ->
+                            val rol = doc.getString("rol") ?: "ESTUDIANTE"
+                            irAPantallaPrincipal(rol)
+                        }
+                } else {
+                    auth.signOut()
                 }
+            }
         }
     }
 
@@ -35,36 +42,62 @@ class LoginActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.btnIniciarSesion.setOnClickListener {
-            val correo = binding.etCorreo.text.toString().trim()
+            val matricula = binding.etMatricula.text.toString().trim()
             val pass = binding.etPassword.text.toString().trim()
-            if (correo.isEmpty() || pass.length < 6) {
-                Toast.makeText(this, "Ingresa correo y contraseña de al menos 6 caracteres", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            iniciarSesion(correo, pass)
+
+            if (!validarCampos(matricula, pass)) return@setOnClickListener
+            iniciarSesion(matricula.uppercase(), pass)
         }
 
         binding.btnRegistrar.setOnClickListener {
-            val correo = binding.etCorreo.text.toString().trim()
+            val matricula = binding.etMatricula.text.toString().trim()
             val pass = binding.etPassword.text.toString().trim()
-            if (correo.isEmpty() || pass.length < 6) {
-                Toast.makeText(this, "Ingresa correo y contraseña de al menos 6 caracteres", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val rol = if (binding.rbVendedor.isChecked) "VENDEDOR" else "COMPRADOR"
-            registrarUsuario(correo, pass, rol)
+
+            if (!validarCampos(matricula, pass)) return@setOnClickListener
+            registrarEstudiante(matricula.uppercase(), pass)
         }
     }
 
-    private fun registrarUsuario(correo: String, pass: String, rol: String) {
+    private fun validarCampos(matricula: String, pass: String): Boolean {
+        if (!regexMatricula.matches(matricula)) {
+            Toast.makeText(this, "Ingresa una matrícula válida (ej. S24001699)", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (pass.length < 6) {
+            Toast.makeText(this, "La contraseña debe tener al menos 6 caracteres", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        return true
+    }
+
+    private fun construirCorreoUV(matricula: String): String {
+        return "z${matricula.trim().lowercase()}@estudiantes.uv.mx"
+    }
+
+    private fun registrarEstudiante(matricula: String, pass: String) {
+        val correo = construirCorreoUV(matricula)
+
         auth.createUserWithEmailAndPassword(correo, pass)
             .addOnSuccessListener { result ->
-                val uid = result.user?.uid ?: return@addOnSuccessListener
-                val usuario = Usuario(uid = uid, correo = correo, rol = rol)
+                val user = result.user ?: return@addOnSuccessListener
+                val usuario = Usuario(
+                    uid = user.uid,
+                    matricula = matricula,
+                    correo = correo,
+                    rol = "ESTUDIANTE"
+                )
 
-                db.collection("usuarios").document(uid).set(usuario)
+                db.collection("usuarios").document(user.uid).set(usuario)
                     .addOnSuccessListener {
-                        irAPantallaPrincipal(rol)
+                        user.sendEmailVerification()
+                            .addOnSuccessListener {
+                                auth.signOut()
+                                mostrarDialogoVerificacionEnviada(correo)
+                            }
+                            .addOnFailureListener { e ->
+                                auth.signOut()
+                                Toast.makeText(this, "Cuenta creada, pero falló el envío del correo: ${e.message}", Toast.LENGTH_LONG).show()
+                            }
                     }
             }
             .addOnFailureListener { e ->
@@ -72,19 +105,47 @@ class LoginActivity : AppCompatActivity() {
             }
     }
 
-    private fun iniciarSesion(correo: String, pass: String) {
+    private fun iniciarSesion(matricula: String, pass: String) {
+        val correo = construirCorreoUV(matricula)
+
         auth.signInWithEmailAndPassword(correo, pass)
             .addOnSuccessListener { result ->
-                val uid = result.user?.uid ?: return@addOnSuccessListener
-                db.collection("usuarios").document(uid).get()
+                val user = result.user ?: return@addOnSuccessListener
+
+                if (!user.isEmailVerified) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Correo sin verificar")
+                        .setMessage("Debes abrir el enlace de confirmación que enviamos a $correo antes de iniciar sesión.")
+                        .setPositiveButton("Reenviar correo") { _, _ ->
+                            user.sendEmailVerification()
+                            auth.signOut()
+                            Toast.makeText(this, "Enlace reenviado a $correo", Toast.LENGTH_LONG).show()
+                        }
+                        .setNegativeButton("Cerrar") { _, _ ->
+                            auth.signOut()
+                        }
+                        .setCancelable(false)
+                        .show()
+                    return@addOnSuccessListener
+                }
+
+                db.collection("usuarios").document(user.uid).get()
                     .addOnSuccessListener { doc ->
-                        val rol = doc.getString("rol") ?: "COMPRADOR"
+                        val rol = doc.getString("rol") ?: "ESTUDIANTE"
                         irAPantallaPrincipal(rol)
                     }
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al entrar: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Matrícula o contraseña incorrecta: ${e.message}", Toast.LENGTH_LONG).show()
             }
+    }
+
+    private fun mostrarDialogoVerificacionEnviada(correo: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Verifica tu correo UV")
+            .setMessage("Enviamos un enlace de activación a:\n\n$correo\n\nRevisa tu bandeja de entrada o correo no deseado en Outlook, haz clic en el enlace y regresa aquí para iniciar sesión.")
+            .setPositiveButton("Entendido", null)
+            .show()
     }
 
     private fun irAPantallaPrincipal(rol: String) {

@@ -1,6 +1,7 @@
 package com.example.uvereats.ui.moderador
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -12,8 +13,11 @@ import com.example.uvereats.utils.ImageUtils
 class ModeradorAdapter(
     private var lista: List<Publicacion>,
     private val onAprobar: (Publicacion) -> Unit,
-    private val onRechazar: (Publicacion) -> Unit
+    private val onRechazar: (Publicacion) -> Unit,
+    private val onEliminar: (Publicacion) -> Unit
 ) : RecyclerView.Adapter<ModeradorAdapter.ViewHolder>() {
+
+    private var modoActivas = false
 
     inner class ViewHolder(val binding: ItemPublicacionModeradorBinding) :
         RecyclerView.ViewHolder(binding.root)
@@ -35,17 +39,14 @@ class ModeradorAdapter(
         b.tvItemWhatsapp.text = "WhatsApp: ${pub.whatsapp}"
         b.tvItemCoordenadas.text = "GPS: ${pub.latitud}, ${pub.longitud}"
 
-        // Decodificar foto de perfil
         ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)?.let {
             b.ivItemPerfil.setImageBitmap(it)
         }
 
-        // Decodificar foto del lugar de venta
         ImageUtils.base64ToBitmap(pub.fotoUbicacionBase64)?.let {
             b.ivItemUbicacion.setImageBitmap(it)
         }
 
-        // Decodificar galería de fotos del producto
         b.contenedorFotosProducto.removeAllViews()
         for (fotoBase64 in pub.fotosProductosBase64) {
             val bitmap = ImageUtils.base64ToBitmap(fotoBase64) ?: continue
@@ -59,14 +60,23 @@ class ModeradorAdapter(
             b.contenedorFotosProducto.addView(img)
         }
 
-        b.btnAprobar.setOnClickListener { onAprobar(pub) }
-        b.btnRechazar.setOnClickListener { onRechazar(pub) }
+        if (modoActivas) {
+            b.btnAprobar.visibility = View.GONE
+            b.btnRechazar.text = "Eliminar publicación"
+            b.btnRechazar.setOnClickListener { onEliminar(pub) }
+        } else {
+            b.btnAprobar.visibility = View.VISIBLE
+            b.btnRechazar.text = "Rechazar"
+            b.btnAprobar.setOnClickListener { onAprobar(pub) }
+            b.btnRechazar.setOnClickListener { onRechazar(pub) }
+        }
     }
 
     override fun getItemCount(): Int = lista.size
 
-    fun actualizarLista(nuevaLista: List<Publicacion>) {
+    fun actualizarLista(nuevaLista: List<Publicacion>, activas: Boolean) {
         lista = nuevaLista
+        modoActivas = activas
         notifyDataSetChanged()
     }
 }
