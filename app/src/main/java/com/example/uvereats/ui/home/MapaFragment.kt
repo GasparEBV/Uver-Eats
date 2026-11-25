@@ -6,11 +6,17 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentMapaBinding
+import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.ImageUtils
+import com.example.uvereats.utils.WhatsAppHelper
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -23,7 +29,11 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
     private var _binding: FragmentMapaBinding? = null
     private val binding get() = _binding!!
+
+    private val db = FirebaseFirestore.getInstance()
+    private var listenerRegistration: ListenerRegistration? = null
     private var locationOverlay: MyLocationNewOverlay? = null
+    private val marcadoresVendedores = mutableListOf<Marker>()
 
     private val requestLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -42,7 +52,7 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         _binding = FragmentMapaBinding.bind(view)
 
         configurarMapa()
-        agregarPinesVendedores()
+        escucharPinesAprobados()
         verificarPermisoGPS()
     }
 
@@ -64,15 +74,13 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             }
         }
 
-        // Coordenadas exactas de la Facultad de Ingeniería UV (Boca del Río)
         val puntoCampus = GeoPoint(19.1652, -96.1144)
 
-        // Límite del campus para impedir que el usuario se aleje de la facultad
         val limitesCampus = BoundingBox(
-            19.1678,  // Norte (Blvd. Adolfo Ruiz Cortines)
-            -96.1118, // Este (Av. Costa Dorada)
-            19.1628,  // Sur (Calle Mar Egeo)
-            -96.1170  // Oeste (Av. Costa de Marfil / Calle Mar de Cortés)
+            19.1678,
+            -96.1118,
+            19.1628,
+            -96.1170
         )
 
         binding.mapView.apply {
@@ -83,7 +91,6 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             maxZoomLevel = 19.0
             setScrollableAreaLimitDouble(limitesCampus)
 
-            // Espera a que el ViewPager2 mida la pantalla antes de posicionar la cámara
             post {
                 controller.setZoom(17.5)
                 controller.setCenter(puntoCampus)
@@ -102,36 +109,68 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         }
     }
 
-    private fun agregarPinesVendedores() {
-        val vendedores = listOf(
-            Triple(
-                GeoPoint(19.1657, -96.1143),
-                "Ana López • Facultad de Ingeniería (Norte)",
-                "Chilaquiles verdes $40 • Tortas de milanesa $35"
-            ),
-            Triple(
-                GeoPoint(19.1645, -96.1148),
-                "Carlos Ruiz • Explanada Central Ingeniería",
-                "Brownies $25 • Pay de limón $30 • Cold Brew $35"
-            )
-        )
-
-        for ((coordenada, titulo, detalle) in vendedores) {
-            val marker = Marker(binding.mapView).apply {
-                position = coordenada
-                title = titulo
-                snippet = detalle
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-
-                setOnMarkerClickListener { _, _ ->
-                    binding.tvMapaVendedorNombre.text = titulo
-                    binding.tvMapaVendedorDetalle.text = detalle
-                    true
+    private fun escucharPinesAprobados() {
+        listenerRegistration = db.collection("publicaciones")
+            .whereEqualTo("estado", "APROBADA")
+            .addSnapshotListener { snapshots, error ->
+                if (_binding == null) return@addSnapshotListener
+                if (error != null) {
+                    Toast.makeText(requireContext(), "Error al cargar pines: ${error.message}", Toast.LENGTH_SHORT).show()
+                    return@addSnapshotListener
                 }
+
+                // Eliminar solo los pines anteriores sin borrar el punto azul de ubicación del usuario
+                for (m in marcadoresVendedores) {
+                    binding.mapView.overlays.remove(m)
+                }
+                marcadoresVendedores.clear()
+
+                val aprobadas = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
+
+                for (pub in aprobadas) {
+                    val marker = Marker(binding.mapView).apply {
+                        position = GeoPoint(pub.latitud, pub.longitud)
+                        title = "${pub.nombreProducto} ($${String.format("%.2f", pub.precio)})"
+                        snippet = pub.descripcion
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+
+                        setOnMarkerClickListener { _, _ ->
+                            mostrarDetalleEnTarjeta(pub)
+                            true
+                        }
+                    }
+                    marcadoresVendedores.add(marker)
+                    binding.mapView.overlays.add(marker)
+                }
+
+                // Muestra automáticamente el primer vendedor aprobado en la tarjeta inferior si existe
+                if (aprobadas.isNotEmpty()) {
+                    mostrarDetalleEnTarjeta(aprobadas.first())
+                } else {
+                    binding.tvMapaVendedorNombre.text = "Sin vendedores activos en el mapa"
+                    binding.tvMapaVendedorDetalle.text = "Aún no hay publicaciones aprobadas"
+                    binding.btnMapaWhatsapp.visibility = View.GONE
+                }
+
+                binding.mapView.invalidate()
             }
-            binding.mapView.overlays.add(marker)
+    }
+
+    private fun mostrarDetalleEnTarjeta(pub: Publicacion) {
+        binding.tvMapaVendedorNombre.text = "${pub.nombreProducto} • $${String.format("%.2f", pub.precio)}"
+        binding.tvMapaVendedorDetalle.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
+
+        val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
+        if (bmpPerfil != null) {
+            binding.ivMapaPerfil.setImageBitmap(bmpPerfil)
+        } else {
+            binding.ivMapaPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
         }
-        binding.mapView.invalidate()
+
+        binding.btnMapaWhatsapp.visibility = View.VISIBLE
+        binding.btnMapaWhatsapp.setOnClickListener {
+            WhatsAppHelper.abrirChat(requireContext(), pub.whatsapp, pub.nombreProducto)
+        }
     }
 
     private fun verificarPermisoGPS() {
@@ -174,6 +213,7 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        listenerRegistration?.remove()
         binding.mapView.onDetach()
         _binding = null
     }

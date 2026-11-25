@@ -16,6 +16,19 @@ class LoginActivity : AppCompatActivity() {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
 
+    override fun onStart() {
+        super.onStart()
+        // Si ya hay una sesión activa, consulta su rol y entra directo
+        val usuarioActual = auth.currentUser
+        if (usuarioActual != null) {
+            db.collection("usuarios").document(usuarioActual.uid).get()
+                .addOnSuccessListener { doc ->
+                    val rol = doc.getString("rol") ?: "COMPRADOR"
+                    irAPantallaPrincipal(rol)
+                }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
@@ -38,11 +51,7 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this, "Ingresa correo y contraseña de al menos 6 caracteres", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val rol = when {
-                binding.rbVendedor.isChecked -> "VENDEDOR"
-                binding.rbModerador.isChecked -> "MODERADOR"
-                else -> "COMPRADOR"
-            }
+            val rol = if (binding.rbVendedor.isChecked) "VENDEDOR" else "COMPRADOR"
             registrarUsuario(correo, pass, rol)
         }
     }

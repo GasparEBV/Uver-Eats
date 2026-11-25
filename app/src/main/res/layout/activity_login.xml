@@ -87,11 +87,6 @@
                         android:layout_height="wrap_content"
                         android:text="Vendedor (Publicar productos y ubicación)" />
 
-                    <RadioButton
-                        android:id="@+id/rbModerador"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Moderador (Supervisar publicaciones)" />
                 </RadioGroup>
 
                 <com.google.android.material.button.MaterialButton

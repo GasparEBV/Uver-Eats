@@ -16,8 +16,8 @@
         android:background="#153E75"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -30,7 +30,7 @@
                 android:layout_height="wrap_content"
                 android:text="UVer Eats"
                 android:textColor="#FFFFFF"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -38,19 +38,37 @@
                 android:layout_height="wrap_content"
                 android:text="Comida y productos en tu campus"
                 android:textColor="#CBD5E1"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuieroVender"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
             android:text="+ Vender"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
+            android:textSize="13sp"
             app:cornerRadius="20dp"
             app:strokeColor="#FFFFFF" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCerrarSesion"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="Salir"
+            android:textAllCaps="false"
+            android:textColor="#FCA5A5"
+            android:textSize="13sp"
+            app:cornerRadius="20dp"
+            app:strokeColor="#FCA5A5" />
     </LinearLayout>
 
     <!-- Botones superiores: Directorio y Mapa -->

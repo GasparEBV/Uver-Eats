@@ -130,12 +130,13 @@ class PublicarProductoActivity : AppCompatActivity() {
             fotosProductosBase64 = productosBase64,
             latitud = latitudActual,
             longitud = longitudActual,
-            activa = true
+            activa = false,
+            estado = "PENDIENTE"
         )
 
         docRef.set(publicacion)
             .addOnSuccessListener {
-                Toast.makeText(this, "¡Producto publicado correctamente!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Publicación enviada a revisión del moderador", Toast.LENGTH_LONG).show()
                 finish()
             }
             .addOnFailureListener { e ->

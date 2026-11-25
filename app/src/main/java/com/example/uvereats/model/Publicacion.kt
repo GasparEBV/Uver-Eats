@@ -12,5 +12,6 @@ data class Publicacion(
     val fotosProductosBase64: List<String> = emptyList(),
     val latitud: Double = 19.1652,
     val longitud: Double = -96.1144,
-    val activa: Boolean = true
+    val activa: Boolean = false,
+    val estado: String = "PENDIENTE" // "PENDIENTE", "APROBADA" o "RECHAZADA"
 )

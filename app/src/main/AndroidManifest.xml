@@ -27,6 +27,7 @@
 
         <activity android:name=".MainActivity" android:exported="false" />
         <activity android:name=".ui.pos.PublicarProductoActivity" android:exported="false" />
+        <activity android:name=".ui.moderador.ModeradorActivity" android:exported="false" />
     </application>
 
 </manifest>
