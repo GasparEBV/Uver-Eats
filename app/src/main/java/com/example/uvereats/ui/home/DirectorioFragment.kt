@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentDirectorioBinding
 import com.example.uvereats.model.Publicacion
@@ -26,7 +27,9 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDirectorioBinding.bind(view)
 
-        adapter = DirectorioAdapter(emptyList())
+        adapter = DirectorioAdapter(emptyList()) { pub ->
+            (activity as? MainActivity)?.irAMapaConVendedor(pub)
+        }
         binding.rvDirectorio.layoutManager = LinearLayoutManager(requireContext())
         binding.rvDirectorio.adapter = adapter
 

@@ -23,7 +23,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
 
 class DirectorioAdapter(
-    private var lista: List<Publicacion>
+    private var lista: List<Publicacion>,
+    private val onVerEnMapa: ((Publicacion) -> Unit)? = null
 ) : RecyclerView.Adapter<DirectorioAdapter.ViewHolder>() {
 
     inner class ViewHolder(val binding: ItemPublicacionDirectorioBinding) :
@@ -94,7 +95,7 @@ class DirectorioAdapter(
             b.ivDirUbicacion.visibility = View.GONE
         }
 
-        // Lista de productos + zoom en cada imagen
+        // Lista de productos + zoom en imagen + pedido directo al tocar la fila
         b.contenedorDirProductos.removeAllViews()
         val inflater = LayoutInflater.from(context)
         for (prod in pub.productos) {
@@ -110,12 +111,51 @@ class DirectorioAdapter(
                     ImageZoomDialog.mostrar(context, bmpProd)
                 }
             }
+
+            // Al tocar el producto (texto/tarjeta), abre WhatsApp con ese artículo seleccionado
+            prodBinding.root.setOnClickListener {
+                val etiquetaProducto = String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
+                WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, etiquetaProducto)
+            }
+
             b.contenedorDirProductos.addView(prodBinding.root)
         }
 
-        b.btnDirWhatsapp.setOnClickListener {
-            WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda)
+        // Botón para ubicar al vendedor en la pestaña Mapa
+        if (pub.latitud != 0.0 && pub.longitud != 0.0) {
+            b.btnDirVerMapa.visibility = View.VISIBLE
+            b.btnDirVerMapa.setOnClickListener {
+                onVerEnMapa?.invoke(pub)
+            }
+        } else {
+            b.btnDirVerMapa.visibility = View.GONE
         }
+
+        // Botón WhatsApp con selector de producto
+        b.btnDirWhatsapp.setOnClickListener {
+            mostrarSelectorProductoWhatsApp(context, pub)
+        }
+    }
+
+    private fun mostrarSelectorProductoWhatsApp(context: Context, pub: Publicacion) {
+        if (pub.productos.isEmpty()) {
+            WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, null)
+            return
+        }
+
+        val opciones = pub.productos.map { prod ->
+            String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
+        }.toMutableList()
+        opciones.add("Consulta general sobre la tienda")
+
+        AlertDialog.Builder(context)
+            .setTitle("¿Qué producto te interesa?")
+            .setItems(opciones.toTypedArray()) { _, which ->
+                val productoElegido = if (which < pub.productos.size) opciones[which] else null
+                WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, productoElegido)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun mostrarDialogoCalificacion(context: Context, pub: Publicacion) {

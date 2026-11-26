@@ -1,7 +1,10 @@
 package com.example.uvereats.ui.auth
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -41,6 +44,8 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        mostrarAvisoSeguridad()
+
         binding.btnIniciarSesion.setOnClickListener {
             val matricula = binding.etMatricula.text.toString().trim()
             val pass = binding.etPassword.text.toString().trim()
@@ -56,6 +61,38 @@ class LoginActivity : AppCompatActivity() {
             if (!validarCampos(matricula, pass)) return@setOnClickListener
             registrarEstudiante(matricula.uppercase(), pass)
         }
+    }
+
+    private fun mostrarAvisoSeguridad() {
+        val prefs = getSharedPreferences("uvereats_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("ocultar_aviso_seguridad", false)) return
+
+        val contenedor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(60, 24, 60, 8)
+        }
+
+        val checkNoMostrar = CheckBox(this).apply {
+            text = "No volver a mostrar este aviso"
+        }
+        contenedor.addView(checkNoMostrar)
+
+        AlertDialog.Builder(this)
+            .setTitle("Aviso de Seguridad UV")
+            .setMessage(
+                "Para una experiencia segura en UVer Eats:\n\n" +
+                        "• Realiza entregas únicamente dentro de zonas concurridas del campus.\n" +
+                        "• Prioriza tiendas con la insignia ✓ Vendedor Verificado.\n" +
+                        "• Nunca compartas tu contraseña institucional ni códigos de verificación."
+            )
+            .setView(contenedor)
+            .setCancelable(false)
+            .setPositiveButton("Entendido") { _, _ ->
+                if (checkNoMostrar.isChecked) {
+                    prefs.edit().putBoolean("ocultar_aviso_seguridad", true).apply()
+                }
+            }
+            .show()
     }
 
     private fun validarCampos(matricula: String, pass: String): Boolean {

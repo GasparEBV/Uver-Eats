@@ -20,6 +20,11 @@ import com.example.uvereats.utils.ImageUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
+import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 
 class PublicarProductoActivity : AppCompatActivity() {
 
@@ -72,6 +77,21 @@ class PublicarProductoActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityPublicarProductoBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
+        (binding.root as? ViewGroup)?.clipToPadding = false
+
+        val topInicial = binding.root.paddingTop
+        val bottomInicial = binding.root.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(
+                top = topInicial + insets.top,
+                bottom = bottomInicial + insets.bottom
+            )
+            windowInsets
+        }
 
         binding.btnHoraApertura.setOnClickListener {
             mostrarReloj(horaApertura) { seleccionada ->

@@ -9,8 +9,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.uvereats.databinding.ActivityMainBinding
+import com.example.uvereats.model.Publicacion
 import com.example.uvereats.ui.auth.LoginActivity
 import com.example.uvereats.ui.home.HomePagerAdapter
+import com.example.uvereats.ui.home.MapaFragment
 import com.example.uvereats.ui.moderador.ModeradorActivity
 import com.example.uvereats.ui.pos.PublicarProductoActivity
 import com.google.android.material.tabs.TabLayoutMediator
@@ -20,6 +22,7 @@ import org.osmdroid.config.Configuration
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    var publicacionPendienteMapa: Publicacion? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,5 +79,18 @@ class MainActivity : AppCompatActivity() {
                 else -> "Mis Posts"
             }
         }.attach()
+    }
+
+    fun irAMapaConVendedor(pub: Publicacion) {
+        publicacionPendienteMapa = pub
+        binding.viewPager.setCurrentItem(1, true)
+
+        val mapaFragment = supportFragmentManager.fragments
+            .filterIsInstance<MapaFragment>()
+            .firstOrNull()
+
+        if (mapaFragment != null && mapaFragment.isAdded) {
+            mapaFragment.enfocarVendedor(pub)
+        }
     }
 }

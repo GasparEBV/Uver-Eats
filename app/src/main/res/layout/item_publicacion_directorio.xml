@@ -142,8 +142,9 @@
         <ImageView
             android:id="@+id/ivDirUbicacion"
             android:layout_width="match_parent"
-            android:layout_height="130dp"
+            android:layout_height="200dp"
             android:background="#F1F5F9"
+            android:contentDescription="Foto del punto de venta"
             android:scaleType="centerCrop" />
 
         <!-- Lista de productos -->
@@ -162,6 +163,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <!-- Botón para ubicar el puesto en el mapa -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDirVerMapa"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:text="Ubicar vendedor en el mapa"
+            android:textAllCaps="false"
+            android:textColor="#153E75"
+            app:cornerRadius="10dp"
+            app:icon="@android:drawable/ic_dialog_map"
+            app:iconTint="#153E75"
+            app:strokeColor="#153E75" />
 
         <!-- Botón directo a WhatsApp -->
         <com.google.android.material.button.MaterialButton

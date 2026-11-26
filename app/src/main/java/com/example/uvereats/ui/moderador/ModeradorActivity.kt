@@ -11,6 +11,11 @@ import com.example.uvereats.model.Publicacion
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 
 class ModeradorActivity : AppCompatActivity() {
 
@@ -23,6 +28,19 @@ class ModeradorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModeradorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+
+        val header = (binding.root as? ViewGroup)?.getChildAt(0) ?: binding.root
+        val headerTopInicial = header.paddingTop
+        val rootBottomInicial = binding.root.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            header.updatePadding(top = headerTopInicial + insets.top)
+            view.updatePadding(bottom = rootBottomInicial + insets.bottom)
+            windowInsets
+        }
 
         adapter = ModeradorAdapter(
             lista = emptyList(),

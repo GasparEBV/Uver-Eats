@@ -10,10 +10,13 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentMapaBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
+import com.example.uvereats.utils.ImageZoomDialog
 import com.example.uvereats.utils.WhatsAppHelper
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -24,6 +27,7 @@ import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
+import java.util.Locale
 
 class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
@@ -34,6 +38,7 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     private var listenerRegistration: ListenerRegistration? = null
     private var locationOverlay: MyLocationNewOverlay? = null
     private val marcadoresVendedores = mutableListOf<Marker>()
+    private var pubSeleccionadaId: String? = null
 
     private val requestLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -92,9 +97,14 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             setScrollableAreaLimitDouble(limitesCampus)
 
             post {
-                controller.setZoom(17.5)
-                controller.setCenter(puntoCampus)
-                invalidate()
+                val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
+                if (pendiente != null) {
+                    enfocarVendedor(pendiente)
+                } else {
+                    controller.setZoom(17.5)
+                    controller.setCenter(puntoCampus)
+                    invalidate()
+                }
             }
 
             setOnTouchListener { v, event ->
@@ -119,7 +129,6 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
                     return@addSnapshotListener
                 }
 
-                // Eliminar solo los pines anteriores sin borrar el punto azul de ubicación del usuario
                 for (m in marcadoresVendedores) {
                     binding.mapView.overlays.remove(m)
                 }
@@ -128,17 +137,20 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
                 val aprobadas = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
 
                 for (pub in aprobadas) {
-                    val estadoTexto = if (com.example.uvereats.utils.HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
+                    val estadoTexto = if (HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
                     val verifTexto = if (pub.verificado) " ✓" else ""
 
                     val marker = Marker(binding.mapView).apply {
+                        relatedObject = pub.id
                         position = GeoPoint(pub.latitud, pub.longitud)
                         title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
                         snippet = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
 
-                        setOnMarkerClickListener { _, _ ->
+                        setOnMarkerClickListener { m, _ ->
+                            pubSeleccionadaId = pub.id
                             mostrarDetalleEnTarjeta(pub)
+                            m.showInfoWindow()
                             true
                         }
                     }
@@ -146,10 +158,15 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
                     binding.mapView.overlays.add(marker)
                 }
 
-                // Muestra automáticamente el primer vendedor aprobado en la tarjeta inferior si existe
-                if (aprobadas.isNotEmpty()) {
-                    mostrarDetalleEnTarjeta(aprobadas.first())
+                val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
+                if (pendiente != null) {
+                    enfocarVendedor(pendiente)
+                } else if (aprobadas.isNotEmpty()) {
+                    val seleccionada = aprobadas.find { it.id == pubSeleccionadaId } ?: aprobadas.first()
+                    pubSeleccionadaId = seleccionada.id
+                    mostrarDetalleEnTarjeta(seleccionada)
                 } else {
+                    pubSeleccionadaId = null
                     binding.tvMapaVendedorNombre.text = "Sin vendedores activos en el mapa"
                     binding.tvMapaVendedorDetalle.text = "Aún no hay publicaciones aprobadas"
                     binding.btnMapaWhatsapp.visibility = View.GONE
@@ -159,20 +176,45 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             }
     }
 
+    fun enfocarVendedor(pub: Publicacion) {
+        if (_binding == null) return
+        if (pub.latitud == 0.0 && pub.longitud == 0.0) return
+
+        pubSeleccionadaId = pub.id
+        (activity as? MainActivity)?.publicacionPendienteMapa = null
+
+        val destino = GeoPoint(pub.latitud, pub.longitud)
+        binding.mapView.post {
+            if (_binding == null) return@post
+            binding.mapView.controller.setZoom(18.5)
+            binding.mapView.controller.animateTo(destino)
+
+            marcadoresVendedores.forEach { it.closeInfoWindow() }
+            marcadoresVendedores.find { it.relatedObject == pub.id }?.showInfoWindow()
+            binding.mapView.invalidate()
+        }
+
+        mostrarDetalleEnTarjeta(pub)
+    }
+
     private fun mostrarDetalleEnTarjeta(pub: Publicacion) {
-        val estado = if (com.example.uvereats.utils.HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
+        val estado = if (HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
         val verif = if (pub.verificado) " ✓" else ""
         val prom = pub.calcularPromedioEstrellas()
-        val estrellas = if (pub.calificaciones.isNotEmpty()) String.format(" • ★ %.1f", prom) else ""
+        val estrellas = if (pub.calificaciones.isNotEmpty()) {
+            String.format(Locale.getDefault(), " • ★ %.1f", prom)
+        } else {
+            ""
+        }
 
         binding.tvMapaVendedorNombre.text = "${pub.nombreTienda}$verif ($estado)$estrellas"
-        binding.tvMapaVendedorDetalle.text = "${com.example.uvereats.utils.HorarioUtils.textoModalidad(pub.modalidadEntrega)} • ${pub.horaApertura}-${pub.horaCierre}"
+        binding.tvMapaVendedorDetalle.text = "${HorarioUtils.textoModalidad(pub.modalidadEntrega)} • ${pub.horaApertura}-${pub.horaCierre}"
 
         val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
         if (bmpPerfil != null) {
             binding.ivMapaPerfil.setImageBitmap(bmpPerfil)
             binding.ivMapaPerfil.setOnClickListener {
-                com.example.uvereats.utils.ImageZoomDialog.mostrar(requireContext(), bmpPerfil)
+                ImageZoomDialog.mostrar(requireContext(), bmpPerfil)
             }
         } else {
             binding.ivMapaPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
@@ -216,6 +258,10 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     override fun onResume() {
         super.onResume()
         binding.mapView.onResume()
+        val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
+        if (pendiente != null) {
+            enfocarVendedor(pendiente)
+        }
     }
 
     override fun onPause() {
