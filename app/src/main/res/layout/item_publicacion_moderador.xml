@@ -45,6 +45,16 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvItemAncladaBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Publicación anclada arriba del directorio"
+                    android:textColor="#B45309"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/tvItemVerificadoBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -128,6 +138,20 @@
             app:cornerRadius="10dp"
             app:strokeColor="#0284C7" />
 
+        <!-- Botón para anclar comunicado / tienda arriba del directorio -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnclarPublicacion"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:text="Anclar arriba del directorio"
+            android:textAllCaps="false"
+            android:textColor="#B45309"
+            android:visibility="gone"
+            app:cornerRadius="10dp"
+            app:strokeColor="#D97706" />
+
         <!-- Botones de aprobar / rechazar / eliminar -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -160,6 +184,18 @@
                 android:textColor="#FFFFFF"
                 app:cornerRadius="10dp" />
         </LinearLayout>
+
+        <!-- Botón para suspender cuenta del vendedor -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBanearUsuario"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:text="Suspender cuenta de este vendedor"
+            android:textAllCaps="false"
+            android:textColor="#991B1B"
+            android:textSize="13sp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

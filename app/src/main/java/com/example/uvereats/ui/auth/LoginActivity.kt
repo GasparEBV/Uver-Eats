@@ -29,8 +29,8 @@ class LoginActivity : AppCompatActivity() {
                 if (usuarioActual.isEmailVerified) {
                     db.collection("usuarios").document(usuarioActual.uid).get()
                         .addOnSuccessListener { doc ->
-                            val rol = doc.getString("rol") ?: "ESTUDIANTE"
-                            irAPantallaPrincipal(rol)
+                            verificarYEntrar(doc)
+
                         }
                 } else {
                     auth.signOut()
@@ -168,8 +168,8 @@ class LoginActivity : AppCompatActivity() {
 
                 db.collection("usuarios").document(user.uid).get()
                     .addOnSuccessListener { doc ->
-                        val rol = doc.getString("rol") ?: "ESTUDIANTE"
-                        irAPantallaPrincipal(rol)
+
+                        verificarYEntrar(doc)
                     }
             }
             .addOnFailureListener { e ->
@@ -190,5 +190,24 @@ class LoginActivity : AppCompatActivity() {
         intent.putExtra("ROL_USUARIO", rol)
         startActivity(intent)
         finish()
+    }
+
+    private fun verificarYEntrar(doc: com.google.firebase.firestore.DocumentSnapshot) {
+        val baneado = doc.getBoolean("baneado") ?: false
+        if (baneado) {
+            val motivo = doc.getString("motivoBaneo")?.takeIf { it.isNotBlank() }
+                ?: "Incumplimiento de las normas de la comunidad UV."
+            auth.signOut()
+            AlertDialog.Builder(this)
+                .setTitle("Cuenta suspendida")
+                .setMessage("Tu acceso a UVer Eats ha sido restringido por un moderador.\n\nMotivo: $motivo")
+                .setPositiveButton("Entendido", null)
+                .setCancelable(false)
+                .show()
+            return
+        }
+
+        val rol = doc.getString("rol") ?: "ESTUDIANTE"
+        irAPantallaPrincipal(rol)
     }
 }

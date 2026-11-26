@@ -6,7 +6,7 @@
     android:background="#F4F6F9"
     android:orientation="vertical">
 
-    <!-- Encabezado -->
+    <!-- Encabezado (se mantiene como hijo 0 para conservar el padding de systemBars) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,6 +30,41 @@
             android:text="Cargando..."
             android:textColor="#CBD5E1"
             android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAvisoGlobal"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Aviso emergente"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#93C5FD" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGestionarBaneos"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Cuentas baneadas"
+                android:textAllCaps="false"
+                android:textColor="#FCA5A5"
+                android:textSize="12sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#FCA5A5" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Pestañas: Pendientes vs Activas -->

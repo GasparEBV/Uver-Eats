@@ -175,7 +175,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:text="Tus productos (nombre, precio, detalles y foto):"
+            android:text="Tus productos (nombre, categoría, precio, detalles y foto):"
             android:textColor="#1E293B"
             android:textStyle="bold" />
 
@@ -196,7 +196,7 @@
             android:textColor="#0F766E"
             app:strokeColor="#0F766E" />
 
-        <!-- Ubicación GPS -->
+        <!-- Ubicación GPS y selector visual en mapa -->
         <TextView
             android:id="@+id/tvCoordenadas"
             android:layout_width="wrap_content"
@@ -211,9 +211,22 @@
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="6dp"
             android:text="Usar mi ubicación GPS actual"
             android:textAllCaps="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSeleccionarEnMapa"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:text="Marcar punto exacto en el mapa"
+            android:textAllCaps="false"
+            android:textColor="#0F766E"
+            app:icon="@android:drawable/ic_dialog_map"
+            app:iconTint="#0F766E"
+            app:strokeColor="#0F766E" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPublicar"

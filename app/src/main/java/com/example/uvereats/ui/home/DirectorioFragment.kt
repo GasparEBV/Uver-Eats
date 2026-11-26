@@ -10,6 +10,7 @@ import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentDirectorioBinding
 import com.example.uvereats.model.Publicacion
+import com.google.android.material.chip.Chip
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
@@ -22,6 +23,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
     private lateinit var adapter: DirectorioAdapter
     private var todasLasPublicaciones: List<Publicacion> = emptyList()
     private var listenerRegistration: ListenerRegistration? = null
+    private var categoriaSeleccionada: String = "Todas"
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -33,8 +35,22 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         binding.rvDirectorio.layoutManager = LinearLayoutManager(requireContext())
         binding.rvDirectorio.adapter = adapter
 
-        binding.etBuscarVendedor.addTextChangedListener { texto ->
-            filtrarPublicaciones(texto?.toString().orEmpty())
+        binding.etBuscarVendedor.addTextChangedListener {
+            aplicarFiltros()
+        }
+
+        binding.etPrecioMaximo.addTextChangedListener {
+            aplicarFiltros()
+        }
+
+        binding.chipGroupCategorias.setOnCheckedStateChangeListener { group, checkedIds ->
+            val idSeleccionado = checkedIds.firstOrNull()
+            categoriaSeleccionada = if (idSeleccionado != null) {
+                group.findViewById<Chip>(idSeleccionado)?.text?.toString() ?: "Todas"
+            } else {
+                "Todas"
+            }
+            aplicarFiltros()
         }
 
         escucharPublicacionesAprobadas()
@@ -50,26 +66,40 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
                     return@addSnapshotListener
                 }
 
-                todasLasPublicaciones = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
-                filtrarPublicaciones(binding.etBuscarVendedor.text.toString())
+                todasLasPublicaciones = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
+                    .filter { it.activa }
+                aplicarFiltros()
             }
     }
 
-    private fun filtrarPublicaciones(consulta: String) {
-        val filtro = consulta.trim().lowercase()
-        val filtradas = if (filtro.isEmpty()) {
-            todasLasPublicaciones
-        } else {
-            todasLasPublicaciones.filter { pub ->
-                pub.nombreTienda.lowercase().contains(filtro) ||
-                        pub.descripcion.lowercase().contains(filtro) ||
-                        pub.productos.any { it.nombre.lowercase().contains(filtro) }
-            }
+    private fun aplicarFiltros() {
+        val textoFiltro = binding.etBuscarVendedor.text.toString().trim().lowercase()
+        val precioMax = binding.etPrecioMaximo.text.toString().trim().toDoubleOrNull()
+
+        val filtradas = todasLasPublicaciones.filter { pub ->
+            val coincideTexto = textoFiltro.isEmpty() ||
+                    pub.nombreTienda.lowercase().contains(textoFiltro) ||
+                    pub.descripcion.lowercase().contains(textoFiltro) ||
+                    pub.productos.any {
+                        it.nombre.lowercase().contains(textoFiltro) ||
+                                it.detalles.lowercase().contains(textoFiltro)
+                    }
+
+            val coincideCategoria = categoriaSeleccionada == "Todas" ||
+                    pub.productos.any {
+                        it.categoria.ifEmpty { "Comida" }.equals(categoriaSeleccionada, ignoreCase = true)
+                    }
+
+            val coincidePrecio = precioMax == null ||
+                    pub.productos.any { it.precio <= precioMax }
+
+            coincideTexto && coincideCategoria && coincidePrecio
         }
 
-        adapter.actualizarLista(filtradas)
-        binding.tvContadorVendedores.text = "Tiendas activas (${filtradas.size})"
-        binding.tvSinResultados.visibility = if (filtradas.isEmpty()) View.VISIBLE else View.GONE
+        val ordenadas = filtradas.sortedByDescending { it.anclada }
+        adapter.actualizarLista(ordenadas)
+        binding.tvContadorVendedores.text = "Tiendas activas (${ordenadas.size})"
+        binding.tvSinResultados.visibility = if (ordenadas.isEmpty()) View.VISIBLE else View.GONE
     }
 
     override fun onDestroyView() {

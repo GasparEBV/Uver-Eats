@@ -1,5 +1,7 @@
 package com.example.uvereats.ui.moderador
 
+import android.graphics.Color
+import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,7 +19,9 @@ class ModeradorAdapter(
     private val onAprobar: (Publicacion) -> Unit,
     private val onRechazar: (Publicacion) -> Unit,
     private val onEliminar: (Publicacion) -> Unit,
-    private val onAlternarVerificado: (Publicacion) -> Unit
+    private val onAlternarVerificado: (Publicacion) -> Unit,
+    private val onAlternarAnclado: (Publicacion) -> Unit,
+    private val onBanearVendedor: (Publicacion) -> Unit
 ) : RecyclerView.Adapter<ModeradorAdapter.ViewHolder>() {
 
     private var modoActivas = false
@@ -38,6 +42,7 @@ class ModeradorAdapter(
         val context = b.root.context
 
         b.tvItemNombre.text = pub.nombreTienda
+        b.tvItemAncladaBadge.visibility = if (pub.anclada) View.VISIBLE else View.GONE
         b.tvItemVerificadoBadge.visibility = if (pub.verificado) View.VISIBLE else View.GONE
         b.tvItemHorarioModalidad.text = "${pub.horaApertura} - ${pub.horaCierre} • ${HorarioUtils.textoModalidad(pub.modalidadEntrega)}"
         b.tvItemDescripcion.text = pub.descripcion.ifEmpty { "Sin descripción" }
@@ -48,12 +53,18 @@ class ModeradorAdapter(
         if (bmpPerfil != null) {
             b.ivItemPerfil.setImageBitmap(bmpPerfil)
             b.ivItemPerfil.setOnClickListener { ImageZoomDialog.mostrar(context, bmpPerfil) }
+        } else {
+            b.ivItemPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
+            b.ivItemPerfil.setOnClickListener(null)
         }
 
         val bmpUbicacion = ImageUtils.base64ToBitmap(pub.fotoUbicacionBase64)
         if (bmpUbicacion != null) {
+            b.ivItemUbicacion.visibility = View.VISIBLE
             b.ivItemUbicacion.setImageBitmap(bmpUbicacion)
             b.ivItemUbicacion.setOnClickListener { ImageZoomDialog.mostrar(context, bmpUbicacion) }
+        } else {
+            b.ivItemUbicacion.visibility = View.GONE
         }
 
         b.contenedorProductosMod.removeAllViews()
@@ -61,8 +72,21 @@ class ModeradorAdapter(
         for (prod in pub.productos) {
             val prodB = ItemProductoPublicoBinding.inflate(inflater, b.contenedorProductosMod, false)
             prodB.tvProdPubNombre.text = prod.nombre
+            prodB.tvProdPubCategoria.text = prod.categoria.ifEmpty { "Comida" }
             prodB.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
-            prodB.tvProdPubDetalles.text = prod.detalles
+
+            if (prod.precioAnterior > prod.precio && prod.precioAnterior > 0.0) {
+                prodB.tvProdPubPrecioAnterior.visibility = View.VISIBLE
+                prodB.tvProdPubPrecioAnterior.text =
+                    String.format(Locale.getDefault(), "$%.2f", prod.precioAnterior)
+                prodB.tvProdPubPrecioAnterior.paintFlags =
+                    prodB.tvProdPubPrecioAnterior.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                prodB.tvProdPubPrecio.setTextColor(Color.parseColor("#16A34A"))
+            } else {
+                prodB.tvProdPubPrecioAnterior.visibility = View.GONE
+            }
+
+            prodB.tvProdPubDetalles.text = prod.detalles.ifEmpty { "Sin detalles adicionales" }
             val bmpProd = ImageUtils.base64ToBitmap(prod.imagenBase64)
             if (bmpProd != null) {
                 prodB.ivProdPubImagen.setImageBitmap(bmpProd)
@@ -79,15 +103,26 @@ class ModeradorAdapter(
         b.btnVerificarVendedor.setOnClickListener { onAlternarVerificado(pub) }
 
         if (modoActivas) {
+            b.btnAnclarPublicacion.visibility = View.VISIBLE
+            b.btnAnclarPublicacion.text = if (pub.anclada) {
+                "Desanclar publicación"
+            } else {
+                "📌 Anclar arriba del directorio"
+            }
+            b.btnAnclarPublicacion.setOnClickListener { onAlternarAnclado(pub) }
+
             b.btnAprobar.visibility = View.GONE
             b.btnRechazar.text = "Eliminar publicación"
             b.btnRechazar.setOnClickListener { onEliminar(pub) }
         } else {
+            b.btnAnclarPublicacion.visibility = View.GONE
             b.btnAprobar.visibility = View.VISIBLE
             b.btnRechazar.text = "Rechazar"
             b.btnAprobar.setOnClickListener { onAprobar(pub) }
             b.btnRechazar.setOnClickListener { onRechazar(pub) }
         }
+
+        b.btnBanearUsuario.setOnClickListener { onBanearVendedor(pub) }
     }
 
     override fun getItemCount(): Int = lista.size

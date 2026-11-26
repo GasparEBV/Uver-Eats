@@ -2,6 +2,7 @@ package com.example.uvereats.ui.home
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Paint
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -95,14 +96,27 @@ class DirectorioAdapter(
             b.ivDirUbicacion.visibility = View.GONE
         }
 
-        // Lista de productos + zoom en imagen + pedido directo al tocar la fila
+        // Lista de productos + categoría + descuento + zoom + pedido directo
         b.contenedorDirProductos.removeAllViews()
         val inflater = LayoutInflater.from(context)
         for (prod in pub.productos) {
             val prodBinding = ItemProductoPublicoBinding.inflate(inflater, b.contenedorDirProductos, false)
             prodBinding.tvProdPubNombre.text = prod.nombre
-            prodBinding.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
+            prodBinding.tvProdPubCategoria.text = prod.categoria.ifEmpty { "Comida" }
             prodBinding.tvProdPubDetalles.text = prod.detalles.ifEmpty { "Sin detalles adicionales" }
+
+            prodBinding.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
+            if (prod.precioAnterior > prod.precio && prod.precioAnterior > 0.0) {
+                prodBinding.tvProdPubPrecioAnterior.visibility = View.VISIBLE
+                prodBinding.tvProdPubPrecioAnterior.text =
+                    String.format(Locale.getDefault(), "$%.2f", prod.precioAnterior)
+                prodBinding.tvProdPubPrecioAnterior.paintFlags =
+                    prodBinding.tvProdPubPrecioAnterior.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                prodBinding.tvProdPubPrecio.setTextColor(Color.parseColor("#16A34A"))
+            } else {
+                prodBinding.tvProdPubPrecioAnterior.visibility = View.GONE
+                prodBinding.tvProdPubPrecio.setTextColor(Color.parseColor("#153E75"))
+            }
 
             val bmpProd = ImageUtils.base64ToBitmap(prod.imagenBase64)
             if (bmpProd != null) {
@@ -112,7 +126,6 @@ class DirectorioAdapter(
                 }
             }
 
-            // Al tocar el producto (texto/tarjeta), abre WhatsApp con ese artículo seleccionado
             prodBinding.root.setOnClickListener {
                 val etiquetaProducto = String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
                 WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, etiquetaProducto)
@@ -131,9 +144,25 @@ class DirectorioAdapter(
             b.btnDirVerMapa.visibility = View.GONE
         }
 
-        // Botón WhatsApp con selector de producto
         b.btnDirWhatsapp.setOnClickListener {
             mostrarSelectorProductoWhatsApp(context, pub)
+        }
+
+        if (pub.anclada) {
+            b.root.strokeColor = Color.parseColor("#D97706")
+            b.root.strokeWidth = 4
+            b.tvDirVerificado.visibility = View.VISIBLE
+            b.tvDirVerificado.text = if (pub.verificado) {
+                "📌 Anclado • ✓ Vendedor Verificado"
+            } else {
+                "📌 Comunicado Fijado • Moderación UV"
+            }
+            b.tvDirVerificado.setTextColor(Color.parseColor("#B45309"))
+        } else {
+            b.root.strokeWidth = 0
+            b.tvDirVerificado.visibility = if (pub.verificado) View.VISIBLE else View.GONE
+            b.tvDirVerificado.text = "✓ Vendedor Verificado"
+            b.tvDirVerificado.setTextColor(Color.parseColor("#0284C7"))
         }
     }
 

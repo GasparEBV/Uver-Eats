@@ -29,6 +29,69 @@
             android:textSize="14sp" />
     </com.google.android.material.card.MaterialCardView>
 
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupCategorias"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipTodas"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Todas" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipComida"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Comida" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipBebida"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bebida" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipElectronica"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Electrónica" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipOtros"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Otros" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <EditText
+        android:id="@+id/etPrecioMaximo"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp"
+        android:background="@android:drawable/edit_text"
+        android:hint="Filtrar por precio máximo (ej. 35)"
+        android:inputType="numberDecimal"
+        android:paddingHorizontal="12dp"
+        android:textSize="13sp" />
+
     <TextView
         android:id="@+id/tvContadorVendedores"
         android:layout_width="wrap_content"

@@ -134,7 +134,8 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
                 }
                 marcadoresVendedores.clear()
 
-                val aprobadas = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
+                val aprobadas = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
+                    .filter { it.activa }
 
                 for (pub in aprobadas) {
                     val estadoTexto = if (HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
