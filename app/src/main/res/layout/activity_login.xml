@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F6F9"
+    android:background="@color/bg_pantalla"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="UVer Eats"
-            android:textColor="#153E75"
+            android:textColor="@color/texto_marca"
             android:textSize="32sp"
             android:textStyle="bold" />
 
@@ -26,13 +26,13 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
             android:text="Comunidad universitaria verificada"
-            android:textColor="#64748B"
+            android:textColor="@color/texto_hint"
             android:textSize="14sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/bg_tarjeta"
             app:cardCornerRadius="16dp"
             app:cardElevation="4dp">
 
@@ -47,9 +47,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginBottom="12dp"
-                    android:hint="Matrícula UV (ej. S24001699)"
+                    android:hint="Matrícula UV (ej. S26001234)"
                     android:inputType="textCapCharacters"
-                    android:maxLength="9" />
+                    android:maxLength="9"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint" />
 
                 <EditText
                     android:id="@+id/etPassword"
@@ -57,7 +59,9 @@
                     android:layout_height="48dp"
                     android:layout_marginBottom="6dp"
                     android:hint="Contraseña"
-                    android:inputType="textPassword" />
+                    android:inputType="textPassword"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint" />
 
                 <TextView
                     android:id="@+id/tvOlvidePassword"
@@ -67,7 +71,7 @@
                     android:layout_marginBottom="18dp"
                     android:paddingVertical="4dp"
                     android:text="Olvidé mi contraseña"
-                    android:textColor="#153E75"
+                    android:textColor="@color/texto_marca"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -76,9 +80,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="10dp"
-                    android:backgroundTint="#153E75"
+                    android:backgroundTint="@color/uv_primario"
                     android:text="Iniciar sesión"
                     android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
                     app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -88,9 +93,9 @@
                     android:layout_height="50dp"
                     android:text="Regístrate"
                     android:textAllCaps="false"
-                    android:textColor="#153E75"
+                    android:textColor="@color/texto_marca"
                     app:cornerRadius="12dp"
-                    app:strokeColor="#153E75" />
+                    app:strokeColor="@color/borde_marca" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

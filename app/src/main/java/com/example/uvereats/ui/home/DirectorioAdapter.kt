@@ -11,7 +11,9 @@ import android.widget.LinearLayout
 import android.widget.RatingBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.example.uvereats.R
 import com.example.uvereats.databinding.ItemProductoPublicoBinding
 import com.example.uvereats.databinding.ItemPublicacionDirectorioBinding
 import com.example.uvereats.model.Publicacion
@@ -28,6 +30,8 @@ class DirectorioAdapter(
     private val onCalificacionGuardada: (() -> Unit)? = null
 ) : RecyclerView.Adapter<DirectorioAdapter.ViewHolder>() {
 
+    private val tarjetasExpandidas = mutableSetOf<String>()
+
     inner class ViewHolder(val binding: ItemPublicacionDirectorioBinding) :
         RecyclerView.ViewHolder(binding.root)
 
@@ -42,12 +46,13 @@ class DirectorioAdapter(
         val pub = lista[position]
         val b = holder.binding
         val context = b.root.context
-        val sufijoEditada = if (pub.editada) " • Editada" else ""
 
         b.tvDirTienda.text = pub.nombreTienda
         b.tvDirHorarioTexto.text = HorarioUtils.textoHorario(pub)
         b.tvDirModalidad.text = HorarioUtils.textoModalidad(pub.modalidadEntrega)
         b.tvDirDescripcion.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
+
+        val sufijoEditada = if (pub.editada) " • Editada" else ""
 
         if (pub.anclada) {
             b.root.strokeColor = Color.parseColor("#D97706")
@@ -58,19 +63,19 @@ class DirectorioAdapter(
             } else {
                 "Comunicado Fijado • Moderación UV$sufijoEditada"
             }
-            b.tvDirVerificado.setTextColor(Color.parseColor("#B45309"))
+            b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_anclado))
         } else {
             b.root.strokeWidth = 0
             when {
                 pub.verificado -> {
                     b.tvDirVerificado.visibility = View.VISIBLE
                     b.tvDirVerificado.text = "Vendedor Verificado$sufijoEditada"
-                    b.tvDirVerificado.setTextColor(Color.parseColor("#0284C7"))
+                    b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_verificado))
                 }
                 pub.editada -> {
                     b.tvDirVerificado.visibility = View.VISIBLE
                     b.tvDirVerificado.text = "Publicación editada"
-                    b.tvDirVerificado.setTextColor(Color.parseColor("#475569"))
+                    b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_secundario))
                 }
                 else -> {
                     b.tvDirVerificado.visibility = View.GONE
@@ -81,20 +86,20 @@ class DirectorioAdapter(
         val abierto = HorarioUtils.estaAbierto(pub)
         if (abierto) {
             b.tvDirEstadoHorario.text = "Abierto"
-            b.tvDirEstadoHorario.setBackgroundColor(Color.parseColor("#DCFCE7"))
-            b.tvDirEstadoHorario.setTextColor(Color.parseColor("#166534"))
+            b.tvDirEstadoHorario.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_abierto_bg))
+            b.tvDirEstadoHorario.setTextColor(ContextCompat.getColor(context, R.color.badge_abierto_txt))
         } else {
             b.tvDirEstadoHorario.text = "Cerrado"
-            b.tvDirEstadoHorario.setBackgroundColor(Color.parseColor("#FEE2E2"))
-            b.tvDirEstadoHorario.setTextColor(Color.parseColor("#991B1B"))
+            b.tvDirEstadoHorario.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_cerrado_bg))
+            b.tvDirEstadoHorario.setTextColor(ContextCompat.getColor(context, R.color.badge_cerrado_txt))
         }
 
         val promedio = pub.calcularPromedioEstrellas()
         val total = pub.calificaciones.size
         b.tvDirCalificacion.text = if (total > 0) {
-            String.format(Locale.getDefault(), "★ %.1f (%d)", promedio, total)
+            String.format(Locale.getDefault(), "%.1f / 5 (%d)", promedio, total)
         } else {
-            "★ Nuevo"
+            "Nuevo"
         }
 
         b.btnDirCalificar.setOnClickListener {
@@ -109,6 +114,58 @@ class DirectorioAdapter(
             habilitarZoom = true
         )
 
+        val estaExpandida = tarjetasExpandidas.contains(pub.id)
+        actualizarEstadoExpansion(b, pub, estaExpandida)
+
+        b.btnDirExpandir.setOnClickListener {
+            val nuevoEstado = !tarjetasExpandidas.contains(pub.id)
+            if (nuevoEstado) {
+                tarjetasExpandidas.add(pub.id)
+            } else {
+                tarjetasExpandidas.remove(pub.id)
+            }
+            actualizarEstadoExpansion(b, pub, nuevoEstado)
+        }
+
+        if (pub.latitud != 0.0 && pub.longitud != 0.0) {
+            b.btnDirVerMapa.visibility = View.VISIBLE
+            b.btnDirVerMapa.setOnClickListener {
+                onVerEnMapa?.invoke(pub)
+            }
+        } else {
+            b.btnDirVerMapa.visibility = View.GONE
+        }
+
+        if (pub.whatsapp.isNotBlank()) {
+            b.btnDirWhatsapp.visibility = View.VISIBLE
+            b.btnDirWhatsapp.setOnClickListener {
+                mostrarSelectorProductoWhatsApp(context, pub)
+            }
+        } else {
+            b.btnDirWhatsapp.visibility = View.GONE
+        }
+
+        b.btnDirReportar.setOnClickListener {
+            mostrarDialogoReporte(context, pub)
+        }
+    }
+
+    private fun actualizarEstadoExpansion(
+        b: ItemPublicacionDirectorioBinding,
+        pub: Publicacion,
+        expandida: Boolean
+    ) {
+        val totalProds = pub.productos.size
+        if (!expandida) {
+            b.layoutDirExpandible.visibility = View.GONE
+            b.btnDirExpandir.text = "Expandir publicación ($totalProds productos)"
+            return
+        }
+
+        b.layoutDirExpandible.visibility = View.VISIBLE
+        b.btnDirExpandir.text = "Ocultar detalles"
+
+        val context = b.root.context
         val tieneFotoUbicacion = pub.fotoUbicacionUrl.isNotBlank() || pub.fotoUbicacionBase64.isNotBlank()
         if (tieneFotoUbicacion) {
             b.tvLabelDirUbicacion.visibility = View.VISIBLE
@@ -142,10 +199,10 @@ class DirectorioAdapter(
                     String.format(Locale.getDefault(), "$%.2f", prod.precioAnterior)
                 prodBinding.tvProdPubPrecioAnterior.paintFlags =
                     prodBinding.tvProdPubPrecioAnterior.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-                prodBinding.tvProdPubPrecio.setTextColor(Color.parseColor("#16A34A"))
+                prodBinding.tvProdPubPrecio.setTextColor(ContextCompat.getColor(context, R.color.precio_oferta))
             } else {
                 prodBinding.tvProdPubPrecioAnterior.visibility = View.GONE
-                prodBinding.tvProdPubPrecio.setTextColor(Color.parseColor("#153E75"))
+                prodBinding.tvProdPubPrecio.setTextColor(ContextCompat.getColor(context, R.color.texto_marca))
             }
 
             ImageUtils.cargarImagen(
@@ -167,28 +224,6 @@ class DirectorioAdapter(
             }
 
             b.contenedorDirProductos.addView(prodBinding.root)
-        }
-
-        if (pub.latitud != 0.0 && pub.longitud != 0.0) {
-            b.btnDirVerMapa.visibility = View.VISIBLE
-            b.btnDirVerMapa.setOnClickListener {
-                onVerEnMapa?.invoke(pub)
-            }
-        } else {
-            b.btnDirVerMapa.visibility = View.GONE
-        }
-
-        if (tieneWhatsapp) {
-            b.btnDirWhatsapp.visibility = View.VISIBLE
-            b.btnDirWhatsapp.setOnClickListener {
-                mostrarSelectorProductoWhatsApp(context, pub)
-            }
-        } else {
-            b.btnDirWhatsapp.visibility = View.GONE
-        }
-
-        b.btnDirReportar.setOnClickListener {
-            mostrarDialogoReporte(context, pub)
         }
     }
 
@@ -244,7 +279,7 @@ class DirectorioAdapter(
                     .document(pub.id)
                     .update("calificaciones.$uidActual", estrellas)
                     .addOnSuccessListener {
-                        Toast.makeText(context, "Calificación guardada (${estrellas.toInt()} ★)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Calificación guardada (${estrellas.toInt()} de 5)", Toast.LENGTH_SHORT).show()
                         onCalificacionGuardada?.invoke()
                     }
             }

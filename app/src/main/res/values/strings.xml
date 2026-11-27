@@ -34,4 +34,10 @@
     <string name="limite_tiendas_alcanzado">Límite alcanzado: máximo 2 tiendas activas o en revisión. Edita o elimina una en Mis Posts.</string>
     <string name="cuenta_suspendida_vivo">Tu cuenta ha sido suspendida por un moderador.</string>
     <string name="btn_entendido">Entendido</string>
+
+    <string name="menu_tema">Cambiar tema (Claro / Oscuro)</string>
+    <string name="titulo_tema">Apariencia de la aplicación</string>
+    <string name="tema_sistema">Automático (según el celular)</string>
+    <string name="tema_claro">Modo claro</string>
+    <string name="tema_oscuro">Modo oscuro</string>
 </resources>

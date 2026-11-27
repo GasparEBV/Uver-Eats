@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    android:background="#F8FAFC"
+    android:background="@color/bg_superficie_secundaria"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="10dp">
@@ -13,7 +13,7 @@
         android:id="@+id/ivProdPubImagen"
         android:layout_width="64dp"
         android:layout_height="64dp"
-        android:background="#E2E8F0"
+        android:background="@color/bg_placeholder"
         android:scaleType="centerCrop"
         android:src="@android:drawable/ic_menu_gallery" />
 
@@ -38,7 +38,7 @@
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="Producto"
-                android:textColor="#0F172A"
+                android:textColor="@color/texto_principal"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -46,11 +46,11 @@
                 android:id="@+id/tvProdPubCategoria"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#E0F2FE"
+                android:background="@color/badge_categoria_bg"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="2dp"
                 android:text="Comida"
-                android:textColor="#0369A1"
+                android:textColor="@color/badge_categoria_txt"
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:text="$0.00"
-                android:textColor="#94A3B8"
+                android:textColor="@color/texto_hint"
                 android:textSize="12sp"
                 android:visibility="gone" />
 
@@ -77,7 +77,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$0.00"
-                android:textColor="#153E75"
+                android:textColor="@color/texto_marca"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -88,7 +88,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="Detalles del producto"
-            android:textColor="#475569"
+            android:textColor="@color/texto_secundario"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -109,5 +109,5 @@
         app:iconGravity="textStart"
         app:iconPadding="0dp"
         app:iconSize="18dp"
-        app:iconTint="#FFFFFF" />
+        app:iconTint="@color/bg_tarjeta" />
 </LinearLayout>

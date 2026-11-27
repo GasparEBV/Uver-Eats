@@ -6,10 +6,11 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputFilter
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import androidx.appcompat.widget.PopupMenu
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -20,6 +21,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.ViewModelProvider
 import com.example.uvereats.databinding.ActivityMainBinding
 import com.example.uvereats.model.Publicacion
@@ -52,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     private var avisoListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.example.uvereats.utils.ThemeHelper.aplicarTemaGuardado(this)
         super.onCreate(savedInstanceState)
 
         Configuration.getInstance().apply {
@@ -63,9 +67,20 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+
+        val header = (binding.main as? ViewGroup)?.getChildAt(0) ?: binding.main
+        val headerTopInicial = header.paddingTop
+        val rootBottomInicial = binding.main.paddingBottom
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            header.updatePadding(top = headerTopInicial + systemBars.top)
+            v.updatePadding(
+                left = systemBars.left,
+                right = systemBars.right,
+                bottom = rootBottomInicial + systemBars.bottom
+            )
             insets
         }
 
@@ -107,13 +122,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun mostrarMenuOpciones(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.menu_idioma))
-        popup.menu.add(0, 2, 1, getString(R.string.menu_reportar_bug))
-        popup.menu.add(0, 3, 2, getString(R.string.menu_acerca_de))
-        popup.menu.add(0, 4, 3, getString(R.string.menu_cerrar_sesion))
+        popup.menu.add(0, 0, 0, getString(R.string.menu_tema))
+        popup.menu.add(0, 1, 1, getString(R.string.menu_idioma))
+        popup.menu.add(0, 2, 2, getString(R.string.menu_reportar_bug))
+        popup.menu.add(0, 3, 3, getString(R.string.menu_acerca_de))
+        popup.menu.add(0, 4, 4, getString(R.string.menu_cerrar_sesion))
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                0 -> {
+                    mostrarSelectorTema()
+                    true
+                }
                 1 -> {
                     mostrarSelectorIdioma()
                     true
@@ -134,6 +154,34 @@ class MainActivity : AppCompatActivity() {
             }
         }
         popup.show()
+    }
+
+    private fun mostrarSelectorTema() {
+        val opciones = arrayOf(
+            getString(R.string.tema_sistema),
+            getString(R.string.tema_claro),
+            getString(R.string.tema_oscuro)
+        )
+        val modoActual = com.example.uvereats.utils.ThemeHelper.obtenerModoGuardado(this)
+        val indiceActual = when (modoActual) {
+            com.example.uvereats.utils.ThemeHelper.MODO_CLARO -> 1
+            com.example.uvereats.utils.ThemeHelper.MODO_OSCURO -> 2
+            else -> 0
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_tema))
+            .setSingleChoiceItems(opciones, indiceActual) { dialog, which ->
+                val nuevoModo = when (which) {
+                    1 -> com.example.uvereats.utils.ThemeHelper.MODO_CLARO
+                    2 -> com.example.uvereats.utils.ThemeHelper.MODO_OSCURO
+                    else -> com.example.uvereats.utils.ThemeHelper.MODO_SISTEMA
+                }
+                dialog.dismiss()
+                com.example.uvereats.utils.ThemeHelper.guardarYAplicarModo(this, nuevoModo)
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
     }
 
     private fun mostrarSelectorIdioma() {
@@ -219,7 +267,7 @@ class MainActivity : AppCompatActivity() {
                     "matricula" to matricula,
                     "categoria" to (spinnerCategoria.selectedItem?.toString() ?: "Otro error"),
                     "descripcion" to descripcion,
-                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android${Build.VERSION.RELEASE})",
                     "fecha" to System.currentTimeMillis(),
                     "resuelto" to false
                 )

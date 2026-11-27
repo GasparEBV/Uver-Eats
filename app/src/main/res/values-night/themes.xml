@@ -1,7 +1,29 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.UVerEats" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+    <style name="Theme.UVerEats" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/uv_primario</item>
+        <item name="colorPrimaryVariant">@color/uv_primario_oscuro</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/uv_secundario</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSurface">@color/bg_tarjeta</item>
+        <item name="colorOnSurface">@color/texto_principal</item>
+        <item name="android:windowBackground">#0B1120</item>
+        <item name="android:textColorPrimary">@color/texto_principal</item>
+        <item name="android:textColorSecondary">@color/texto_secundario</item>
+        <item name="android:textColorHint">@color/texto_hint</item>
+
+        <item name="popupMenuStyle">@style/Widget.UVerEats.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.UVerEats.PopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.UVerEats.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.UVerEats.PopupMenu</item>
+    </style>
+
+    <style name="Widget.UVerEats.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@color/bg_tarjeta</item>
+    </style>
+
+    <style name="TextAppearance.UVerEats.PopupMenu" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
+        <item name="android:textColor">@color/texto_principal</item>
+        <item name="android:textSize">15sp</item>
     </style>
 </resources>

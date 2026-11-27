@@ -1,12 +1,13 @@
 package com.example.uvereats.ui.home
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.example.uvereats.R
 import com.example.uvereats.databinding.ItemMiPublicacionBinding
 import com.example.uvereats.model.Publicacion
 import com.example.uvereats.utils.HorarioUtils
@@ -83,8 +84,8 @@ class MisPublicacionesAdapter(
                 b.layoutControlVisibilidad.visibility = View.GONE
                 b.switchActivaPublicacion.setOnCheckedChangeListener(null)
                 b.tvMiEstado.text = "Rechazada"
-                b.tvMiEstado.setBackgroundColor(Color.parseColor("#FEE2E2"))
-                b.tvMiEstado.setTextColor(Color.parseColor("#991B1B"))
+                b.tvMiEstado.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_cerrado_bg))
+                b.tvMiEstado.setTextColor(ContextCompat.getColor(context, R.color.badge_cerrado_txt))
 
                 val motivo = pub.motivoRechazo.ifBlank {
                     "No cumple con los requisitos de publicación. Edita los datos y vuelve a enviarla."
@@ -97,8 +98,8 @@ class MisPublicacionesAdapter(
                 b.tvMiMotivoRechazo.visibility = View.GONE
                 b.switchActivaPublicacion.setOnCheckedChangeListener(null)
                 b.tvMiEstado.text = "En revisión"
-                b.tvMiEstado.setBackgroundColor(Color.parseColor("#FEF3C7"))
-                b.tvMiEstado.setTextColor(Color.parseColor("#92400E"))
+                b.tvMiEstado.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_pendiente_bg))
+                b.tvMiEstado.setTextColor(ContextCompat.getColor(context, R.color.badge_pendiente_txt))
             }
         }
 
@@ -124,14 +125,15 @@ class MisPublicacionesAdapter(
     }
 
     private fun actualizarBadgeAprobada(b: ItemMiPublicacionBinding, activa: Boolean) {
+        val context = b.root.context
         if (activa) {
             b.tvMiEstado.text = "Aprobada • Activa"
-            b.tvMiEstado.setBackgroundColor(Color.parseColor("#DCFCE7"))
-            b.tvMiEstado.setTextColor(Color.parseColor("#166534"))
+            b.tvMiEstado.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_abierto_bg))
+            b.tvMiEstado.setTextColor(ContextCompat.getColor(context, R.color.badge_abierto_txt))
         } else {
             b.tvMiEstado.text = "Aprobada • Pausada"
-            b.tvMiEstado.setBackgroundColor(Color.parseColor("#E2E8F0"))
-            b.tvMiEstado.setTextColor(Color.parseColor("#475569"))
+            b.tvMiEstado.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_pausado_bg))
+            b.tvMiEstado.setTextColor(ContextCompat.getColor(context, R.color.badge_pausado_txt))
         }
     }
 

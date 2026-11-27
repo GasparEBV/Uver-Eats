@@ -69,6 +69,7 @@ class ModeradorActivity : AppCompatActivity() {
         binding.btnVerReportes.setOnClickListener { mostrarDialogoReportes() }
         binding.btnAvisoGlobal.setOnClickListener { mostrarDialogoAvisoGlobal() }
         binding.btnGestionarBaneos.setOnClickListener { mostrarDialogoCuentasBaneadas() }
+        binding.btnRegresarModerador.setOnClickListener { finish() }
 
         binding.etBuscarModerador.addTextChangedListener { editable ->
             val texto = editable?.toString().orEmpty()
@@ -494,7 +495,7 @@ class ModeradorActivity : AppCompatActivity() {
         }
 
         val etMatricula = EditText(this).apply {
-            hint = "Matrícula (ej. S24001699)"
+            hint = "Matrícula (ej. S26001234)"
         }
         val etMotivo = EditText(this).apply {
             hint = "Motivo de suspensión"

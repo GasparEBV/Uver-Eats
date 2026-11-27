@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F6F9"
+    android:background="@color/bg_pantalla"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/bg_tarjeta"
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp">
 
@@ -26,6 +26,8 @@
             android:hint="Buscar producto, servicio o facultad..."
             android:inputType="text"
             android:paddingHorizontal="14dp"
+            android:textColor="@color/texto_principal"
+            android:textColorHint="@color/texto_hint"
             android:textSize="14sp" />
     </com.google.android.material.card.MaterialCardView>
 
@@ -101,10 +103,12 @@
             android:layout_height="40dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@android:drawable/edit_text"
+            android:background="@color/bg_tarjeta"
             android:hint="Precio máx. ($)"
             android:inputType="numberDecimal"
             android:paddingHorizontal="10dp"
+            android:textColor="@color/texto_principal"
+            android:textColorHint="@color/texto_hint"
             android:textSize="13sp" />
 
         <Spinner
@@ -112,7 +116,7 @@
             android:layout_width="0dp"
             android:layout_height="40dp"
             android:layout_weight="1.15"
-            android:background="@android:drawable/btn_dropdown" />
+            android:background="@color/bg_tarjeta" />
     </LinearLayout>
 
     <TextView
@@ -121,7 +125,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
         android:text="Cargando publicaciones..."
-        android:textColor="#1E293B"
+        android:textColor="@color/texto_principal"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -148,7 +152,7 @@
                 android:layout_marginTop="32dp"
                 android:gravity="center"
                 android:text="No hay publicaciones que coincidan con tu búsqueda."
-                android:textColor="#64748B"
+                android:textColor="@color/texto_hint"
                 android:textSize="14sp"
                 android:visibility="gone" />
         </FrameLayout>

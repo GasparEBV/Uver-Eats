@@ -34,4 +34,10 @@
     <string name="limite_tiendas_alcanzado">Limit reached: maximum 2 active or pending stores. Edit or delete one in My Posts.</string>
     <string name="cuenta_suspendida_vivo">Your account has been suspended by a moderator.</string>
     <string name="btn_entendido">Got it</string>
+
+    <string name="menu_tema">Theme (Light / Dark)</string>
+    <string name="titulo_tema">App appearance</string>
+    <string name="tema_sistema">Automatic (System default)</string>
+    <string name="tema_claro">Light mode</string>
+    <string name="tema_oscuro">Dark mode</string>
 </resources>

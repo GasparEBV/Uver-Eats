@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Mapa real interactivo -->
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="0dp"
@@ -14,32 +13,30 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Etiqueta superior de estado GPS -->
     <TextView
         android:id="@+id/tvZonaCampus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="#FFFFFF"
+        android:background="@color/bg_pantalla"
         android:elevation="4dp"
         android:paddingHorizontal="14dp"
         android:paddingVertical="5dp"
         android:text="Campus Universitario • GPS Activo"
-        android:textColor="#1E293B"
+        android:textColor="@color/texto_principal"
         android:textSize="12sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Buscador flotante sincronizado con filtros del directorio -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardBuscadorMapa"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/bg_pantalla"
         app:cardCornerRadius="12dp"
         app:cardElevation="5dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -71,6 +68,8 @@
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:singleLine="true"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint"
                     android:textSize="13sp" />
 
                 <TextView
@@ -79,9 +78,9 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:text="✕"
-                    android:textColor="#64748B"
-                    android:textSize="14sp"
+                    android:text="Limpiar"
+                    android:textColor="@color/texto_hint"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -92,19 +91,18 @@
                 android:layout_height="wrap_content"
                 android:paddingBottom="4dp"
                 android:text="Mostrando todos los puestos activos"
-                android:textColor="#153E75"
+                android:textColor="@color/texto_marca"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Tarjeta inferior con información del pin seleccionado -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardDetalleMapa"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/bg_pantalla"
         app:cardCornerRadius="16dp"
         app:cardElevation="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -121,7 +119,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Toca un pin en el mapa para ver detalles"
-                android:textColor="#64748B"
+                android:textColor="@color/texto_hint"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -135,7 +133,7 @@
                     android:id="@+id/ivMapaPerfil"
                     android:layout_width="46dp"
                     android:layout_height="46dp"
-                    android:background="#E2E8F0"
+                    android:background="@color/bg_placeholder"
                     android:scaleType="centerCrop"
                     android:src="@android:drawable/ic_menu_myplaces" />
 
@@ -151,7 +149,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Sin vendedores seleccionados"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/texto_principal"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -161,7 +159,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="Selecciona un marcador en el campus"
-                        android:textColor="#334155"
+                        android:textColor="@color/texto_secundario"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>

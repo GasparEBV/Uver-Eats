@@ -4,9 +4,12 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="#FFFFFF"
+    app:cardBackgroundColor="@color/bg_tarjeta"
     app:cardCornerRadius="16dp"
-    app:cardElevation="3dp">
+    app:cardElevation="3dp"
+    app:cardPreventCornerOverlap="true"
+    app:strokeColor="@color/borde_sutil"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,7 +27,7 @@
                 android:id="@+id/ivItemPerfil"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="#E2E8F0"
+                android:background="@color/bg_placeholder"
                 android:scaleType="centerCrop"
                 android:src="@android:drawable/ic_menu_myplaces" />
 
@@ -40,7 +43,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Nombre de tienda"
-                    android:textColor="#0F172A"
+                    android:textColor="@color/texto_principal"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -49,7 +52,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Publicación anclada arriba del directorio"
-                    android:textColor="#B45309"
+                    android:textColor="@color/texto_anclado"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -58,8 +61,8 @@
                     android:id="@+id/tvItemVerificadoBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✓ Vendedor Verificado"
-                    android:textColor="#0284C7"
+                    android:text="Vendedor Verificado"
+                    android:textColor="@color/texto_verificado"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -69,7 +72,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="08:00 - 16:00 • Zona fija"
-                    android:textColor="#153E75"
+                    android:textColor="@color/texto_marca"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -80,7 +83,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Descripción"
-            android:textColor="#334155"
+            android:textColor="@color/texto_detalle"
             android:textSize="14sp" />
 
         <TextView
@@ -89,7 +92,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="WhatsApp: 2290000000"
-            android:textColor="#0F766E"
+            android:textColor="@color/texto_secundario_marca"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -98,7 +101,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="GPS: 19.1652, -96.1144"
-            android:textColor="#64748B"
+            android:textColor="@color/texto_hint"
             android:textSize="12sp" />
 
         <ImageView
@@ -106,7 +109,7 @@
             android:layout_width="match_parent"
             android:layout_height="230dp"
             android:layout_marginTop="8dp"
-            android:background="#F1F5F9"
+            android:background="@color/bg_superficie_secundaria"
             android:scaleType="centerCrop" />
 
         <TextView
@@ -115,7 +118,7 @@
             android:layout_marginTop="10dp"
             android:layout_marginBottom="4dp"
             android:text="Productos incluidos:"
-            android:textColor="#475569"
+            android:textColor="@color/texto_secundario"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -132,11 +135,13 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
-            android:text="✓ Verificar vendedor"
+            android:text="Verificar vendedor"
             android:textAllCaps="false"
-            android:textColor="#0284C7"
+            android:textColor="@color/texto_verificado"
+            android:textStyle="bold"
             app:cornerRadius="10dp"
-            app:strokeColor="#0284C7" />
+            app:strokeColor="@color/texto_verificado"
+            app:strokeWidth="1.5dp" />
 
         <!-- Botón para anclar comunicado / tienda arriba del directorio -->
         <com.google.android.material.button.MaterialButton
@@ -147,55 +152,62 @@
             android:layout_marginTop="6dp"
             android:text="Anclar arriba del directorio"
             android:textAllCaps="false"
-            android:textColor="#B45309"
+            android:textColor="@color/texto_anclado"
+            android:textStyle="bold"
             android:visibility="gone"
             app:cornerRadius="10dp"
-            app:strokeColor="#D97706" />
+            app:strokeColor="@color/texto_anclado"
+            app:strokeWidth="1.5dp" />
 
-        <!-- Botones de aprobar / rechazar / eliminar -->
+        <!-- Botones de aprobar / rechazar / eliminar (simétricos con los superiores) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRechazar"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
                 android:text="Rechazar"
                 android:textAllCaps="false"
-                android:textColor="#DC2626"
+                android:textColor="@color/texto_peligro"
+                android:textStyle="bold"
                 app:cornerRadius="10dp"
-                app:strokeColor="#DC2626" />
+                app:strokeColor="@color/texto_peligro"
+                app:strokeWidth="1.5dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAprobar"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:backgroundTint="#16A34A"
                 android:text="Aprobar"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
+                android:textStyle="bold"
                 app:cornerRadius="10dp" />
         </LinearLayout>
 
         <!-- Botón para suspender cuenta del vendedor -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBanearUsuario"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
             android:text="Suspender cuenta de este vendedor"
             android:textAllCaps="false"
-            android:textColor="#991B1B"
-            android:textSize="13sp" />
+            android:textColor="@color/texto_peligro"
+            android:textSize="13sp"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/texto_peligro"
+            app:strokeWidth="1dp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

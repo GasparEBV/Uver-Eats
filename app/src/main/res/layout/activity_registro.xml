@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F6F9"
+    android:background="@color/bg_pantalla"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Crear cuenta"
-            android:textColor="#153E75"
+            android:textColor="@color/texto_marca"
             android:textSize="28sp"
             android:textStyle="bold" />
 
@@ -26,13 +26,13 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="22dp"
             android:text="Verificación exclusiva con correo institucional UV"
-            android:textColor="#64748B"
+            android:textColor="@color/texto_hint"
             android:textSize="13sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="@color/bg_tarjeta"
             app:cardCornerRadius="16dp"
             app:cardElevation="4dp">
 
@@ -47,9 +47,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginBottom="12dp"
-                    android:hint="Matrícula UV (ej. S24001699)"
+                    android:hint="Matrícula UV (ej. S26001234)"
                     android:inputType="textCapCharacters"
-                    android:maxLength="9" />
+                    android:maxLength="9"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint" />
 
                 <EditText
                     android:id="@+id/etRegPassword"
@@ -57,7 +59,9 @@
                     android:layout_height="48dp"
                     android:layout_marginBottom="12dp"
                     android:hint="Crea una contraseña (mín. 6 caracteres)"
-                    android:inputType="textPassword" />
+                    android:inputType="textPassword"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint" />
 
                 <EditText
                     android:id="@+id/etRegConfirmarPassword"
@@ -65,16 +69,18 @@
                     android:layout_height="48dp"
                     android:layout_marginBottom="14dp"
                     android:hint="Repite tu contraseña"
-                    android:inputType="textPassword" />
+                    android:inputType="textPassword"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="18dp"
-                    android:background="#EFF6FF"
+                    android:background="@color/bg_chip_hora"
                     android:padding="10dp"
                     android:text="Enviaremos un enlace de activación a tu correo institucional (z[matrícula]@estudiantes.uv.mx) para verificar tu cuenta."
-                    android:textColor="#1E3A8A"
+                    android:textColor="@color/texto_marca"
                     android:textSize="12sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -82,9 +88,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="8dp"
-                    android:backgroundTint="#153E75"
+                    android:backgroundTint="@color/uv_primario"
                     android:text="Registrar y enviar enlace"
                     android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
                     app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -94,7 +101,7 @@
                     android:layout_height="42dp"
                     android:text="Ya tengo cuenta • Iniciar sesión"
                     android:textAllCaps="false"
-                    android:textColor="#475569" />
+                    android:textColor="@color/texto_secundario" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

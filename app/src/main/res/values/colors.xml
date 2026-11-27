@@ -2,4 +2,45 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Marca y encabezados -->
+    <color name="uv_primario">#153E75</color>
+    <color name="uv_primario_oscuro">#0F294E</color>
+    <color name="uv_secundario">#0F766E</color>
+    <color name="uv_encabezado_bg">#153E75</color>
+
+    <!-- Fondos y tarjetas -->
+    <color name="bg_pantalla">#F4F6F9</color>
+    <color name="bg_tarjeta">#FFFFFF</color>
+    <color name="bg_superficie_secundaria">#F8FAFC</color>
+    <color name="bg_placeholder">#E2E8F0</color>
+    <color name="bg_chip_hora">#EFF6FF</color>
+
+    <!-- Textos y bordes -->
+    <color name="texto_principal">#0F172A</color>
+    <color name="texto_secundario">#475569</color>
+    <color name="texto_detalle">#334155</color>
+    <color name="texto_hint">#64748B</color>
+    <color name="texto_marca">#153E75</color>
+    <color name="texto_secundario_marca">#0F766E</color>
+    <color name="borde_sutil">#CBD5E1</color>
+    <color name="borde_marca">#153E75</color>
+
+    <!-- Badges y estados -->
+    <color name="badge_abierto_bg">#DCFCE7</color>
+    <color name="badge_abierto_txt">#166534</color>
+    <color name="badge_cerrado_bg">#FEE2E2</color>
+    <color name="badge_cerrado_txt">#991B1B</color>
+    <color name="badge_pendiente_bg">#FEF3C7</color>
+    <color name="badge_pendiente_txt">#92400E</color>
+    <color name="badge_pausado_bg">#E2E8F0</color>
+    <color name="badge_pausado_txt">#475569</color>
+    <color name="badge_categoria_bg">#E0F2FE</color>
+    <color name="badge_categoria_txt">#0369A1</color>
+    <color name="caja_rechazo_bg">#FEF2F2</color>
+    <color name="caja_rechazo_txt">#991B1B</color>
+    <color name="texto_verificado">#0284C7</color>
+    <color name="texto_anclado">#B45309</color>
+    <color name="texto_peligro">#DC2626</color>
+    <color name="precio_oferta">#16A34A</color>
 </resources>

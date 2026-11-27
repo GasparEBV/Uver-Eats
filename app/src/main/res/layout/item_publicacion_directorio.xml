@@ -3,18 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="3dp">
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="@color/bg_tarjeta"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="2dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
-        <!-- Cabecera: Foto de perfil, nombre de tienda, insignia verificado y estado abierto/cerrado -->
+        <!-- Encabezado compacto siempre visible -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -23,9 +23,9 @@
 
             <ImageView
                 android:id="@+id/ivDirPerfil"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:background="#E2E8F0"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:background="@color/bg_placeholder"
                 android:scaleType="centerCrop"
                 android:src="@android:drawable/ic_menu_myplaces" />
 
@@ -33,6 +33,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -40,18 +41,18 @@
                     android:id="@+id/tvDirTienda"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre de la tienda"
-                    android:textColor="#0F172A"
-                    android:textSize="17sp"
+                    android:text="Nombre de tienda"
+                    android:textColor="@color/texto_principal"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvDirVerificado"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✓ Vendedor Verificado"
-                    android:textColor="#0284C7"
-                    android:textSize="12sp"
+                    android:text="Vendedor Verificado"
+                    android:textColor="@color/texto_verificado"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -59,8 +60,9 @@
                     android:id="@+id/tvDirHorarioTexto"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="Horario: 08:00 - 16:00"
-                    android:textColor="#64748B"
+                    android:textColor="@color/texto_secundario"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -68,20 +70,20 @@
                 android:id="@+id/tvDirEstadoHorario"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#DCFCE7"
+                android:background="@color/badge_abierto_bg"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="Abierto"
-                android:textColor="#166534"
-                android:textSize="12sp"
+                android:textColor="@color/badge_abierto_txt"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Modalidad de entrega y estrellas -->
+        <!-- Fila de modalidad y calificación -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -90,119 +92,149 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Venta en zona fija"
-                android:textColor="#153E75"
-                android:textSize="13sp"
+                android:text="Zona fija en campus"
+                android:textColor="@color/texto_marca"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDirCalificacion"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="★ Sin votos"
-                android:textColor="#D97706"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnDirCalificar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="#FEF3C7"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="Calificar"
-                android:textColor="#92400E"
+                android:layout_marginEnd="8dp"
+                android:text="Nuevo"
+                android:textColor="@color/texto_anclado"
                 android:textSize="12sp"
                 android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDirCalificar"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Calificar"
+                android:textAllCaps="false"
+                android:textColor="@color/texto_marca"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvDirDescripcion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="Referencias de ubicación"
-            android:textColor="#334155"
-            android:textSize="14sp" />
+            android:textColor="@color/texto_detalle"
+            android:textSize="13sp" />
 
-        <!-- Foto del punto de venta (con zoom al tocar) -->
-        <TextView
-            android:id="@+id/tvLabelDirUbicacion"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="4dp"
-            android:text="Punto de venta (toca la foto para ampliar):"
-            android:textColor="#475569"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <ImageView
-            android:id="@+id/ivDirUbicacion"
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
-            android:background="#F1F5F9"
-            android:contentDescription="Foto del punto de venta"
-            android:scaleType="centerCrop" />
-
-        <!-- Lista de productos -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="6dp"
-            android:text="Menú / Productos (toca una foto para ampliar):"
-            android:textColor="#475569"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/contenedorDirProductos"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <!-- Botón para ubicar el puesto en el mapa -->
+        <!-- Botón para expandir o contraer foto de ubicación y productos -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDirVerMapa"
+            android:id="@+id/btnDirExpandir"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="40dp"
             android:layout_marginTop="10dp"
-            android:text="Ubicar vendedor en el mapa"
+            android:text="Expandir publicación"
             android:textAllCaps="false"
-            android:textColor="#153E75"
+            android:textColor="@color/texto_marca"
+            android:textSize="13sp"
             app:cornerRadius="10dp"
-            app:icon="@android:drawable/ic_dialog_map"
-            app:iconTint="#153E75"
-            app:strokeColor="#153E75" />
+            app:strokeColor="@color/borde_sutil" />
 
-        <!-- Botón directo a WhatsApp -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDirWhatsapp"
+        <!-- Sección oculta por defecto hasta presionar Expandir -->
+        <LinearLayout
+            android:id="@+id/layoutDirExpandible"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:backgroundTint="#16A34A"
-            android:text="Contactar por WhatsApp"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            app:cornerRadius="10dp"
-            app:icon="@android:drawable/ic_menu_send" />
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDirReportar"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_gravity="end"
-            android:layout_marginTop="4dp"
-            android:text="Reportar publicación"
-            android:textAllCaps="false"
-            android:textColor="#64748B"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tvLabelDirUbicacion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Punto de venta / referencia:"
+                android:textColor="@color/texto_principal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ivDirUbicacion"
+                android:layout_width="match_parent"
+                android:layout_height="190dp"
+                android:layout_marginBottom="10dp"
+                android:background="@color/bg_placeholder"
+                android:scaleType="centerCrop"
+                android:src="@android:drawable/ic_menu_mapmode" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Productos disponibles:"
+                android:textColor="@color/texto_principal"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/contenedorDirProductos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Botones inferiores de acción -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDirVerMapa"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Ver en mapa"
+                android:textAllCaps="false"
+                android:textColor="@color/texto_marca"
+                android:textSize="12sp"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/borde_marca" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDirWhatsapp"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#16A34A"
+                android:text="WhatsApp"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDirReportar"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Reportar"
+                android:textAllCaps="false"
+                android:textColor="@color/texto_peligro"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

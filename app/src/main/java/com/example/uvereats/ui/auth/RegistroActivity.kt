@@ -18,9 +18,16 @@ class RegistroActivity : AppCompatActivity() {
     private val regexMatricula = Regex("^[sS]\\d{8}$")
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.example.uvereats.utils.ThemeHelper.aplicarTemaGuardado(this)
         super.onCreate(savedInstanceState)
+
         binding = ActivityRegistroBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val esModoOscuro = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+            .isAppearanceLightStatusBars = !esModoOscuro
 
         binding.btnEnviarCodigoRegistro.text = "Registrar y enviar enlace"
         binding.btnVolverLogin.setOnClickListener { finish() }

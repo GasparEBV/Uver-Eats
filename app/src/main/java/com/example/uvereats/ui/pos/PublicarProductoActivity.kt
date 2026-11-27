@@ -117,20 +117,21 @@ class PublicarProductoActivity : AppCompatActivity() {
         binding = ActivityPublicarProductoBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
-        (binding.root as? ViewGroup)?.clipToPadding = false
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
-        val topInicial = binding.root.paddingTop
-        val bottomInicial = binding.root.paddingBottom
+        val header = (binding.root as? ViewGroup)?.getChildAt(0) ?: binding.root
+        val headerTopInicial = header.paddingTop
+        val rootBottomInicial = binding.root.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.updatePadding(
-                top = topInicial + insets.top,
-                bottom = bottomInicial + insets.bottom
-            )
+            header.updatePadding(top = headerTopInicial + insets.top)
+            view.updatePadding(bottom = rootBottomInicial + insets.bottom)
             windowInsets
         }
+
+        binding.btnRegresarPublicar.setOnClickListener { finish() }
+        binding.btnCancelarPublicar.setOnClickListener { finish() }
 
         inicializarFilasDias()
 
@@ -209,8 +210,8 @@ class PublicarProductoActivity : AppCompatActivity() {
             val tvAbre = TextView(this).apply {
                 textSize = 12f
                 setPadding(18, 10, 18, 10)
-                setBackgroundColor(Color.parseColor("#EFF6FF"))
-                setTextColor(Color.parseColor("#153E75"))
+                setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.bg_chip_hora))
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.texto_marca))
             }
 
             val tvSeparador = TextView(this).apply {
@@ -222,8 +223,8 @@ class PublicarProductoActivity : AppCompatActivity() {
             val tvCierra = TextView(this).apply {
                 textSize = 12f
                 setPadding(18, 10, 18, 10)
-                setBackgroundColor(Color.parseColor("#EFF6FF"))
-                setTextColor(Color.parseColor("#153E75"))
+                setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.bg_chip_hora))
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.texto_marca))
             }
 
             val filaDia = FilaDiaUI(
