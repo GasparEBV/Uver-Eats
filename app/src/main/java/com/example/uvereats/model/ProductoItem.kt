@@ -6,5 +6,6 @@ data class ProductoItem(
     val precioAnterior: Double = 0.0,
     val categoria: String = "Comida",
     val detalles: String = "",
+    val imagenUrl: String = "",
     val imagenBase64: String = ""
 )

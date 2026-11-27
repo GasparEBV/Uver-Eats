@@ -41,7 +41,7 @@
                     android:layout_height="wrap_content"
                     android:text="$0.00 MXN"
                     android:textColor="#153E75"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -66,6 +66,19 @@
             android:text="Descripción"
             android:textColor="#475569"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvMiMotivoRechazo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#FEF2F2"
+            android:padding="10dp"
+            android:text="Motivo de rechazo:"
+            android:textColor="#991B1B"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Interruptor para pausar / reanudar (solo visible si está APROBADA) -->
         <LinearLayout

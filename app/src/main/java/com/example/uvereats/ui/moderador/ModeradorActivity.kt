@@ -1,10 +1,14 @@
 package com.example.uvereats.ui.moderador
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -12,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.addTextChangedListener
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.uvereats.databinding.ActivityModeradorBinding
 import com.example.uvereats.model.Publicacion
@@ -26,6 +31,9 @@ class ModeradorActivity : AppCompatActivity() {
     private val db = FirebaseFirestore.getInstance()
     private lateinit var adapter: ModeradorAdapter
     private var listenerRegistration: ListenerRegistration? = null
+
+    private var listaCompletaTab: List<Publicacion> = emptyList()
+    private var modoActivasActual = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,8 +55,8 @@ class ModeradorActivity : AppCompatActivity() {
 
         adapter = ModeradorAdapter(
             lista = emptyList(),
-            onAprobar = { pub -> cambiarEstadoPublicacion(pub, aprobar = true) },
-            onRechazar = { pub -> cambiarEstadoPublicacion(pub, aprobar = false) },
+            onAprobar = { pub -> aprobarPublicacion(pub) },
+            onRechazar = { pub -> mostrarDialogoRechazo(pub) },
             onEliminar = { pub -> confirmarEliminacion(pub) },
             onAlternarVerificado = { pub -> alternarVerificacion(pub) },
             onAlternarAnclado = { pub -> alternarAnclado(pub) },
@@ -58,8 +66,19 @@ class ModeradorActivity : AppCompatActivity() {
         binding.rvPendientes.layoutManager = LinearLayoutManager(this)
         binding.rvPendientes.adapter = adapter
 
+        binding.btnVerReportes.setOnClickListener { mostrarDialogoReportes() }
         binding.btnAvisoGlobal.setOnClickListener { mostrarDialogoAvisoGlobal() }
         binding.btnGestionarBaneos.setOnClickListener { mostrarDialogoCuentasBaneadas() }
+
+        binding.etBuscarModerador.addTextChangedListener { editable ->
+            val texto = editable?.toString().orEmpty()
+            binding.btnLimpiarBusquedaMod.visibility = if (texto.isNotEmpty()) View.VISIBLE else View.GONE
+            aplicarFiltroBusqueda()
+        }
+
+        binding.btnLimpiarBusquedaMod.setOnClickListener {
+            binding.etBuscarModerador.setText("")
+        }
 
         binding.tabLayoutModerador.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
@@ -75,6 +94,7 @@ class ModeradorActivity : AppCompatActivity() {
 
     private fun escucharPublicaciones(verActivas: Boolean) {
         listenerRegistration?.remove()
+        modoActivasActual = verActivas
         val estadoFiltro = if (verActivas) "APROBADA" else "PENDIENTE"
 
         listenerRegistration = db.collection("publicaciones")
@@ -85,43 +105,164 @@ class ModeradorActivity : AppCompatActivity() {
                     return@addSnapshotListener
                 }
 
-                val lista = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
+                listaCompletaTab = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
                     .sortedByDescending { it.anclada }
-                adapter.actualizarLista(lista, activas = verActivas)
-
-                binding.tvSubtituloModerador.text = if (verActivas) {
-                    "Publicaciones activas en campus: ${lista.size}"
-                } else {
-                    "Publicaciones pendientes de revisión: ${lista.size}"
-                }
-
-                binding.tvSinPendientes.text = if (verActivas) {
-                    "No hay publicaciones activas en este momento."
-                } else {
-                    "No hay publicaciones pendientes por revisar."
-                }
-                binding.tvSinPendientes.visibility = if (lista.isEmpty()) View.VISIBLE else View.GONE
+                aplicarFiltroBusqueda()
             }
     }
 
-    private fun cambiarEstadoPublicacion(pub: Publicacion, aprobar: Boolean) {
-        val nuevoEstado = if (aprobar) "APROBADA" else "RECHAZADA"
-        val cambios = mutableMapOf<String, Any>(
-            "estado" to nuevoEstado,
-            "activa" to aprobar
-        )
-        if (!aprobar) {
-            cambios["anclada"] = false
+    private fun aplicarFiltroBusqueda() {
+        val query = binding.etBuscarModerador.text.toString().trim().lowercase(Locale.getDefault())
+
+        val filtrada = if (query.isEmpty()) {
+            listaCompletaTab
+        } else {
+            listaCompletaTab.filter { pub ->
+                pub.nombreTienda.lowercase(Locale.getDefault()).contains(query) ||
+                        pub.descripcion.lowercase(Locale.getDefault()).contains(query) ||
+                        pub.productos.any {
+                            it.nombre.lowercase(Locale.getDefault()).contains(query) ||
+                                    it.detalles.lowercase(Locale.getDefault()).contains(query)
+                        }
+            }
         }
+
+        adapter.actualizarLista(filtrada, activas = modoActivasActual)
+
+        binding.tvSubtituloModerador.text = if (modoActivasActual) {
+            "Publicaciones activas en campus: ${filtrada.size}"
+        } else {
+            "Publicaciones pendientes de revisión: ${filtrada.size}"
+        }
+
+        binding.tvSinPendientes.text = when {
+            query.isNotEmpty() && filtrada.isEmpty() -> "No se encontraron publicaciones con \"$query\"."
+            modoActivasActual -> "No hay publicaciones activas en este momento."
+            else -> "No hay publicaciones pendientes por revisar."
+        }
+        binding.tvSinPendientes.visibility = if (filtrada.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun aprobarPublicacion(pub: Publicacion) {
+        val cambios = mapOf<String, Any>(
+            "estado" to "APROBADA",
+            "activa" to true,
+            "motivoRechazo" to ""
+        )
 
         db.collection("publicaciones").document(pub.id)
             .update(cambios)
             .addOnSuccessListener {
-                val msg = if (aprobar) "Publicación aprobada y visible" else "Publicación rechazada"
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Publicación aprobada y visible", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun mostrarDialogoRechazo(pub: Publicacion) {
+        val motivosPredefinidos = listOf(
+            "Falta información clara o fotografías reales del producto",
+            "Producto o servicio no permitido dentro del campus",
+            "Ubicación o puntos de entrega imprecisos",
+            "Otro motivo (detallar abajo)"
+        )
+
+        val contenedor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(56, 20, 56, 8)
+        }
+
+        val radioGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+
+        motivosPredefinidos.forEachIndexed { idx, texto ->
+            val rb = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = texto
+                textSize = 13f
+                isChecked = idx == 0
+            }
+            radioGroup.addView(rb)
+        }
+
+        val etDetalle = EditText(this).apply {
+            hint = "Detalle adicional para el vendedor (opcional)"
+            minLines = 2
+        }
+
+        contenedor.addView(radioGroup)
+        contenedor.addView(etDetalle)
+
+        AlertDialog.Builder(this)
+            .setTitle("Rechazar \"${pub.nombreTienda}\"")
+            .setMessage("El motivo se mostrará en la app del vendedor y podrás enviárselo también por correo:")
+            .setView(contenedor)
+            .setPositiveButton("Rechazar y notificar") { _, _ ->
+                val rbSeleccionado = radioGroup.findViewById<RadioButton>(radioGroup.checkedRadioButtonId)
+                val baseMotivo = rbSeleccionado?.text?.toString().orEmpty()
+                val detalleExtra = etDetalle.text.toString().trim()
+
+                val motivoFinal = when {
+                    baseMotivo.startsWith("Otro motivo") && detalleExtra.isNotEmpty() -> detalleExtra
+                    detalleExtra.isNotEmpty() -> "$baseMotivo ($detalleExtra)"
+                    baseMotivo.startsWith("Otro motivo") -> "No cumple con las normas de la comunidad UV."
+                    else -> baseMotivo
+                }
+
+                ejecutarRechazoConCorreo(pub, motivoFinal)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun ejecutarRechazoConCorreo(pub: Publicacion, motivo: String) {
+        val cambios = mapOf<String, Any>(
+            "estado" to "RECHAZADA",
+            "activa" to false,
+            "anclada" to false,
+            "motivoRechazo" to motivo
+        )
+
+        db.collection("publicaciones").document(pub.id)
+            .update(cambios)
+            .addOnSuccessListener {
+                Toast.makeText(this, "Publicación rechazada", Toast.LENGTH_SHORT).show()
+                abrirCorreoNotificacionRechazo(pub, motivo)
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Error al rechazar: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun abrirCorreoNotificacionRechazo(pub: Publicacion, motivo: String) {
+        if (pub.vendedorUid.isBlank()) return
+
+        db.collection("usuarios").document(pub.vendedorUid).get()
+            .addOnSuccessListener { doc ->
+                val correo = doc.getString("correo")?.takeIf { it.isNotBlank() }
+                    ?: doc.getString("matricula")?.let { "z${it.lowercase()}@estudiantes.uv.mx" }
+                    ?: return@addOnSuccessListener
+
+                val asunto = "UVer Eats • Revisión de tu publicación: ${pub.nombreTienda}"
+                val cuerpo = "Hola,\n\n" +
+                        "Tu publicación \"${pub.nombreTienda}\" en UVer Eats no fue aprobada por el siguiente motivo:\n\n" +
+                        "Motivo: $motivo\n\n" +
+                        "Puedes corregir los datos desde la pestaña 'Mis Posts' dentro de la aplicación y volver a enviarla a revisión.\n\n" +
+                        "Atentamente,\nEquipo de Moderación UVer Eats"
+
+                val uri = Uri.parse(
+                    "mailto:${Uri.encode(correo)}" +
+                            "?subject=${Uri.encode(asunto)}" +
+                            "&body=${Uri.encode(cuerpo)}"
+                )
+                val intentCorreo = Intent(Intent.ACTION_SENDTO, uri)
+                try {
+                    startActivity(Intent.createChooser(intentCorreo, "Enviar correo al vendedor"))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Motivo guardado en la app del vendedor", Toast.LENGTH_SHORT).show()
+                }
             }
     }
 
@@ -149,7 +290,7 @@ class ModeradorActivity : AppCompatActivity() {
             .update("verificado", nuevoEstadoVerificado)
             .addOnSuccessListener {
                 val msg = if (nuevoEstadoVerificado) {
-                    "Vendedor verificado con insignia ✓"
+                    "Vendedor verificado"
                 } else {
                     "Verificación removida"
                 }
@@ -224,7 +365,8 @@ class ModeradorActivity : AppCompatActivity() {
                         mapOf(
                             "estado" to "RECHAZADA",
                             "activa" to false,
-                            "anclada" to false
+                            "anclada" to false,
+                            "motivoRechazo" to "Cuenta suspendida: $motivo"
                         )
                     )
                 }
@@ -382,6 +524,137 @@ class ModeradorActivity : AppCompatActivity() {
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    private fun mostrarDialogoReportes() {
+        db.collection("reportes")
+            .get()
+            .addOnSuccessListener { docs ->
+                val listaReportes = docs.documents
+                if (listaReportes.isEmpty()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Reportes de usuarios (0)")
+                        .setMessage("No hay reportes pendientes por atender.")
+                        .setNeutralButton("Bugs técnicos") { _, _ -> mostrarDialogoBugsTecnicos() }
+                        .setPositiveButton("Cerrar", null)
+                        .show()
+                    return@addOnSuccessListener
+                }
+
+                val opciones = listaReportes.map { d ->
+                    val tienda = d.getString("nombreTienda") ?: "Tienda"
+                    val motivo = d.getString("motivo") ?: "Sin motivo"
+                    val quien = d.getString("reportadoPorMatricula") ?: ""
+                    "$tienda • $motivo (por $quien)"
+                }.toTypedArray()
+
+                AlertDialog.Builder(this)
+                    .setTitle("Reportes pendientes (${listaReportes.size})")
+                    .setItems(opciones) { _, which ->
+                        val rep = listaReportes[which]
+                        val tienda = rep.getString("nombreTienda") ?: "Tienda"
+                        val motivo = rep.getString("motivo") ?: ""
+                        val vendedorUid = rep.getString("vendedorUid") ?: ""
+                        val reportadorUid = rep.getString("reportadoPorUid") ?: ""
+                        val reportadorMat = rep.getString("reportadoPorMatricula") ?: "Usuario"
+                        val pubId = rep.getString("publicacionId") ?: ""
+
+                        val acciones = arrayOf(
+                            "Suspender cuenta del VENDEDOR ($tienda)",
+                            "Ocultar publicación y cerrar reporte",
+                            "Suspender cuenta del COMPRADOR que reportó ($reportadorMat)",
+                            "Descartar reporte"
+                        )
+
+                        AlertDialog.Builder(this)
+                            .setTitle("Reporte sobre $tienda")
+                            .setItems(acciones) { _, accionIdx ->
+                                when (accionIdx) {
+                                    0 -> {
+                                        if (vendedorUid.isNotBlank()) {
+                                            ejecutarBaneoPorUid(vendedorUid, "Reportado: $motivo")
+                                        }
+                                        rep.reference.delete()
+                                    }
+                                    1 -> {
+                                        if (pubId.isNotBlank()) {
+                                            db.collection("publicaciones").document(pubId)
+                                                .update(
+                                                    mapOf(
+                                                        "estado" to "RECHAZADA",
+                                                        "activa" to false,
+                                                        "anclada" to false,
+                                                        "motivoRechazo" to "Retirada por reporte: $motivo"
+                                                    )
+                                                )
+                                        }
+                                        rep.reference.delete()
+                                        Toast.makeText(this, "Publicación retirada y reporte cerrado", Toast.LENGTH_SHORT).show()
+                                    }
+                                    2 -> {
+                                        if (reportadorUid.isNotBlank()) {
+                                            ejecutarBaneoPorUid(reportadorUid, "Uso indebido del sistema de reportes")
+                                        }
+                                        rep.reference.delete()
+                                    }
+                                    3 -> {
+                                        rep.reference.delete()
+                                        Toast.makeText(this, "Reporte descartado", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                            .setNegativeButton("Cancelar", null)
+                            .show()
+                    }
+                    .setNeutralButton("Bugs técnicos") { _, _ -> mostrarDialogoBugsTecnicos() }
+                    .setNegativeButton("Cerrar", null)
+                    .show()
+            }
+    }
+
+    private fun mostrarDialogoBugsTecnicos() {
+        db.collection("bugs_reportados")
+            .get()
+            .addOnSuccessListener { docs ->
+                val listaBugs = docs.documents
+                if (listaBugs.isEmpty()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Bugs reportados (0)")
+                        .setMessage("No hay reportes técnicos pendientes.")
+                        .setPositiveButton("Cerrar", null)
+                        .show()
+                    return@addOnSuccessListener
+                }
+
+                val opciones = listaBugs.map { d ->
+                    val cat = d.getString("categoria") ?: "Error"
+                    val mat = d.getString("matricula") ?: "Usuario"
+                    val desc = d.getString("descripcion") ?: ""
+                    "[$cat] $mat: $desc"
+                }.toTypedArray()
+
+                AlertDialog.Builder(this)
+                    .setTitle("Bugs reportados (${listaBugs.size})")
+                    .setItems(opciones) { _, which ->
+                        val bug = listaBugs[which]
+                        val cat = bug.getString("categoria") ?: "Error"
+                        val mat = bug.getString("matricula") ?: ""
+                        val desc = bug.getString("descripcion") ?: ""
+                        val disp = bug.getString("dispositivo") ?: ""
+
+                        AlertDialog.Builder(this)
+                            .setTitle("$cat • $mat")
+                            .setMessage("$desc\n\nDispositivo: $disp")
+                            .setPositiveButton("Marcar como resuelto") { _, _ ->
+                                bug.reference.delete()
+                                Toast.makeText(this, "Bug cerrado y eliminado", Toast.LENGTH_SHORT).show()
+                            }
+                            .setNegativeButton("Cerrar", null)
+                            .show()
+                    }
+                    .setNegativeButton("Cerrar", null)
+                    .show()
+            }
     }
 
     override fun onDestroy() {

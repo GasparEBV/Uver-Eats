@@ -2,109 +2,140 @@ package com.example.uvereats.ui.home
 
 import android.os.Bundle
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentDirectorioBinding
-import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.HorarioUtils
 import com.google.android.material.chip.Chip
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 
 class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
 
     private var _binding: FragmentDirectorioBinding? = null
     private val binding get() = _binding!!
 
-    private val db = FirebaseFirestore.getInstance()
+    private val viewModel: PublicacionesViewModel by activityViewModels()
     private lateinit var adapter: DirectorioAdapter
-    private var todasLasPublicaciones: List<Publicacion> = emptyList()
-    private var listenerRegistration: ListenerRegistration? = null
-    private var categoriaSeleccionada: String = "Todas"
+    private var ignorarCambioTexto = false
+
+    private val opcionesOrden = listOf(
+        "Ordenar: Recientes",
+        "Ordenar: Abiertos ahora",
+        "Ordenar: A - Z",
+        "Ordenar: Mejor calificación",
+        "Ordenar: Menor precio"
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDirectorioBinding.bind(view)
 
-        adapter = DirectorioAdapter(emptyList()) { pub ->
-            (activity as? MainActivity)?.irAMapaConVendedor(pub)
-        }
+        adapter = DirectorioAdapter(
+            lista = emptyList(),
+            onVerEnMapa = { pub ->
+                (activity as? MainActivity)?.irAMapaConVendedor(pub)
+            },
+            onCalificacionGuardada = {
+                viewModel.cargarPublicaciones()
+            }
+        )
         binding.rvDirectorio.layoutManager = LinearLayoutManager(requireContext())
         binding.rvDirectorio.adapter = adapter
 
-        binding.etBuscarVendedor.addTextChangedListener {
-            aplicarFiltros()
+        binding.swipeRefreshDirectorio.setColorSchemeColors(0xFF153E75.toInt())
+        binding.swipeRefreshDirectorio.setOnRefreshListener {
+            viewModel.cargarPublicaciones()
         }
 
-        binding.etPrecioMaximo.addTextChangedListener {
-            aplicarFiltros()
+        configurarSelectorOrden()
+
+        binding.etBuscarVendedor.addTextChangedListener { editable ->
+            if (ignorarCambioTexto) return@addTextChangedListener
+            viewModel.actualizarTextoBusqueda(editable?.toString().orEmpty())
+        }
+
+        binding.etPrecioMaximo.addTextChangedListener { editable ->
+            val precioMax = editable?.toString()?.trim()?.toDoubleOrNull()
+            viewModel.actualizarPrecioMaximo(precioMax)
         }
 
         binding.chipGroupCategorias.setOnCheckedStateChangeListener { group, checkedIds ->
             val idSeleccionado = checkedIds.firstOrNull()
-            categoriaSeleccionada = if (idSeleccionado != null) {
+            val categoria = if (idSeleccionado != null) {
                 group.findViewById<Chip>(idSeleccionado)?.text?.toString() ?: "Todas"
             } else {
                 "Todas"
             }
-            aplicarFiltros()
+            viewModel.actualizarCategoria(categoria)
         }
 
-        escucharPublicacionesAprobadas()
+        observarPublicaciones()
     }
 
-    private fun escucharPublicacionesAprobadas() {
-        listenerRegistration = db.collection("publicaciones")
-            .whereEqualTo("estado", "APROBADA")
-            .addSnapshotListener { snapshots, error ->
-                if (_binding == null) return@addSnapshotListener
-                if (error != null) {
-                    Toast.makeText(requireContext(), "Error al cargar directorio: ${error.message}", Toast.LENGTH_SHORT).show()
-                    return@addSnapshotListener
+    private fun configurarSelectorOrden() {
+        val spinnerAdapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_item,
+            opcionesOrden
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spinnerOrdenarDirectorio.adapter = spinnerAdapter
+
+        binding.spinnerOrdenarDirectorio.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val criterio = when (position) {
+                    1 -> PublicacionesViewModel.CriterioOrden.ABIERTOS_PRIMERO
+                    2 -> PublicacionesViewModel.CriterioOrden.ABC
+                    3 -> PublicacionesViewModel.CriterioOrden.CALIFICACION
+                    4 -> PublicacionesViewModel.CriterioOrden.PRECIO_MENOR
+                    else -> PublicacionesViewModel.CriterioOrden.RECIENTES
                 }
-
-                todasLasPublicaciones = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
-                    .filter { it.activa }
-                aplicarFiltros()
+                viewModel.actualizarOrden(criterio)
             }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
     }
 
-    private fun aplicarFiltros() {
-        val textoFiltro = binding.etBuscarVendedor.text.toString().trim().lowercase()
-        val precioMax = binding.etPrecioMaximo.text.toString().trim().toDoubleOrNull()
-
-        val filtradas = todasLasPublicaciones.filter { pub ->
-            val coincideTexto = textoFiltro.isEmpty() ||
-                    pub.nombreTienda.lowercase().contains(textoFiltro) ||
-                    pub.descripcion.lowercase().contains(textoFiltro) ||
-                    pub.productos.any {
-                        it.nombre.lowercase().contains(textoFiltro) ||
-                                it.detalles.lowercase().contains(textoFiltro)
-                    }
-
-            val coincideCategoria = categoriaSeleccionada == "Todas" ||
-                    pub.productos.any {
-                        it.categoria.ifEmpty { "Comida" }.equals(categoriaSeleccionada, ignoreCase = true)
-                    }
-
-            val coincidePrecio = precioMax == null ||
-                    pub.productos.any { it.precio <= precioMax }
-
-            coincideTexto && coincideCategoria && coincidePrecio
+    private fun observarPublicaciones() {
+        viewModel.publicaciones.observe(viewLifecycleOwner) { ordenadas ->
+            adapter.actualizarLista(ordenadas)
+            val abiertasAhora = ordenadas.count { HorarioUtils.estaAbierto(it) }
+            binding.tvContadorVendedores.text =
+                "Tiendas activas: ${ordenadas.size} • Abiertas ahora: $abiertasAhora"
+            binding.tvSinResultados.visibility = if (ordenadas.isEmpty()) View.VISIBLE else View.GONE
         }
 
-        val ordenadas = filtradas.sortedByDescending { it.anclada }
-        adapter.actualizarLista(ordenadas)
-        binding.tvContadorVendedores.text = "Tiendas activas (${ordenadas.size})"
-        binding.tvSinResultados.visibility = if (ordenadas.isEmpty()) View.VISIBLE else View.GONE
+        viewModel.textoBusqueda.observe(viewLifecycleOwner) { textoVm ->
+            val textoActual = binding.etBuscarVendedor.text.toString()
+            if (textoActual != textoVm) {
+                ignorarCambioTexto = true
+                binding.etBuscarVendedor.setText(textoVm)
+                binding.etBuscarVendedor.setSelection(textoVm.length)
+                ignorarCambioTexto = false
+            }
+        }
+
+        viewModel.cargando.observe(viewLifecycleOwner) { cargando ->
+            binding.swipeRefreshDirectorio.isRefreshing = cargando
+        }
+
+        viewModel.error.observe(viewLifecycleOwner) { mensajeError ->
+            if (!mensajeError.isNullOrBlank()) {
+                Toast.makeText(requireContext(), "Error al cargar directorio: $mensajeError", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        listenerRegistration?.remove()
         _binding = null
     }
 }

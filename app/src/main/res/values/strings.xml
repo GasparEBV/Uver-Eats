@@ -1,3 +1,37 @@
 <resources>
     <string name="app_name">UVer Eats</string>
+    <string name="campus_subtitulo">Campus UV</string>
+    <string name="btn_moderar">Moderar</string>
+    <string name="btn_vender">+ Vender</string>
+    <string name="btn_opciones">Opciones</string>
+
+    <string name="tab_directorio">Directorio</string>
+    <string name="tab_mapa">Mapa</string>
+    <string name="tab_mis_posts">Mis Posts</string>
+
+    <string name="menu_idioma">Cambiar idioma (ES / EN)</string>
+    <string name="menu_reportar_bug">Reportar un error o bug</string>
+    <string name="menu_acerca_de">Acerca de UVer Eats</string>
+    <string name="menu_cerrar_sesion">Cerrar sesión</string>
+
+    <string name="titulo_idioma">Seleccionar idioma</string>
+    <string name="idioma_espanol">Español</string>
+    <string name="idioma_ingles">English (Inglés)</string>
+
+    <string name="titulo_about">Acerca de UVer Eats</string>
+    <string name="mensaje_about">UVer Eats (v1.0)\n\nPlataforma universitaria creada por estudiantes de Ingeniería Informática de la Universidad Veracruzana para conectar compradores y emprendedores dentro del campus.\n\nAviso institucional: Esta aplicación es un proyecto estudiantil independiente y no está afiliada ni administrada oficialmente por la Universidad Veracruzana.\n\nContacto y soporte: contacto@uvereats.mx</string>
+    <string name="btn_cerrar">Cerrar</string>
+
+    <string name="titulo_bug">Reportar un error o bug</string>
+    <string name="subtitulo_bug">Describe qué ocurrió y en qué pantalla estabas para ayudarnos a corregirlo:</string>
+    <string name="hint_bug">Ejemplo: Al abrir el mapa la pantalla tarda en centrar mi ubicación...</string>
+    <string name="btn_enviar_bug">Enviar reporte</string>
+    <string name="btn_cancelar">Cancelar</string>
+    <string name="bug_descripcion_corta">Describe el problema con al menos 10 caracteres.</string>
+    <string name="bug_enviado_ok">Reporte técnico enviado. Gracias por ayudar a mejorar UVer Eats.</string>
+    <string name="bug_enviado_error">No se pudo enviar el reporte: %1$s</string>
+
+    <string name="limite_tiendas_alcanzado">Límite alcanzado: máximo 2 tiendas activas o en revisión. Edita o elimina una en Mis Posts.</string>
+    <string name="cuenta_suspendida_vivo">Tu cuenta ha sido suspendida por un moderador.</string>
+    <string name="btn_entendido">Entendido</string>
 </resources>

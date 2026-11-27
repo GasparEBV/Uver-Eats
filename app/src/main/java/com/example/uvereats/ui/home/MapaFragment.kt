@@ -6,20 +6,18 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentMapaBinding
 import com.example.uvereats.model.Publicacion
 import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
-import com.example.uvereats.utils.ImageZoomDialog
 import com.example.uvereats.utils.WhatsAppHelper
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -34,11 +32,11 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     private var _binding: FragmentMapaBinding? = null
     private val binding get() = _binding!!
 
-    private val db = FirebaseFirestore.getInstance()
-    private var listenerRegistration: ListenerRegistration? = null
+    private val viewModel: PublicacionesViewModel by activityViewModels()
     private var locationOverlay: MyLocationNewOverlay? = null
     private val marcadoresVendedores = mutableListOf<Marker>()
     private var pubSeleccionadaId: String? = null
+    private var ignorarCambioTexto = false
 
     private val requestLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -57,8 +55,23 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         _binding = FragmentMapaBinding.bind(view)
 
         configurarMapa()
-        escucharPinesAprobados()
+        configurarBuscadorMapa()
+        observarPinesFiltrados()
         verificarPermisoGPS()
+    }
+
+    private fun configurarBuscadorMapa() {
+        binding.etBuscarMapa.addTextChangedListener { editable ->
+            val texto = editable?.toString().orEmpty()
+            binding.btnLimpiarBusquedaMapa.visibility = if (texto.isNotEmpty()) View.VISIBLE else View.GONE
+            if (ignorarCambioTexto) return@addTextChangedListener
+            viewModel.actualizarTextoBusqueda(texto)
+        }
+
+        binding.btnLimpiarBusquedaMapa.setOnClickListener {
+            binding.etBuscarMapa.setText("")
+            viewModel.actualizarTextoBusqueda("")
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -119,62 +132,69 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         }
     }
 
-    private fun escucharPinesAprobados() {
-        listenerRegistration = db.collection("publicaciones")
-            .whereEqualTo("estado", "APROBADA")
-            .addSnapshotListener { snapshots, error ->
-                if (_binding == null) return@addSnapshotListener
-                if (error != null) {
-                    Toast.makeText(requireContext(), "Error al cargar pines: ${error.message}", Toast.LENGTH_SHORT).show()
-                    return@addSnapshotListener
-                }
-
-                for (m in marcadoresVendedores) {
-                    binding.mapView.overlays.remove(m)
-                }
-                marcadoresVendedores.clear()
-
-                val aprobadas = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
-                    .filter { it.activa }
-
-                for (pub in aprobadas) {
-                    val estadoTexto = if (HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
-                    val verifTexto = if (pub.verificado) " ✓" else ""
-
-                    val marker = Marker(binding.mapView).apply {
-                        relatedObject = pub.id
-                        position = GeoPoint(pub.latitud, pub.longitud)
-                        title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
-                        snippet = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-
-                        setOnMarkerClickListener { m, _ ->
-                            pubSeleccionadaId = pub.id
-                            mostrarDetalleEnTarjeta(pub)
-                            m.showInfoWindow()
-                            true
-                        }
-                    }
-                    marcadoresVendedores.add(marker)
-                    binding.mapView.overlays.add(marker)
-                }
-
-                val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
-                if (pendiente != null) {
-                    enfocarVendedor(pendiente)
-                } else if (aprobadas.isNotEmpty()) {
-                    val seleccionada = aprobadas.find { it.id == pubSeleccionadaId } ?: aprobadas.first()
-                    pubSeleccionadaId = seleccionada.id
-                    mostrarDetalleEnTarjeta(seleccionada)
-                } else {
-                    pubSeleccionadaId = null
-                    binding.tvMapaVendedorNombre.text = "Sin vendedores activos en el mapa"
-                    binding.tvMapaVendedorDetalle.text = "Aún no hay publicaciones aprobadas"
-                    binding.btnMapaWhatsapp.visibility = View.GONE
-                }
-
-                binding.mapView.invalidate()
+    private fun observarPinesFiltrados() {
+        viewModel.textoBusqueda.observe(viewLifecycleOwner) { textoVm ->
+            val textoActual = binding.etBuscarMapa.text.toString()
+            if (textoActual != textoVm) {
+                ignorarCambioTexto = true
+                binding.etBuscarMapa.setText(textoVm)
+                binding.etBuscarMapa.setSelection(textoVm.length)
+                ignorarCambioTexto = false
             }
+            binding.btnLimpiarBusquedaMapa.visibility = if (textoVm.isNotEmpty()) View.VISIBLE else View.GONE
+        }
+
+        viewModel.publicaciones.observe(viewLifecycleOwner) { aprobadas ->
+            for (m in marcadoresVendedores) {
+                binding.mapView.overlays.remove(m)
+            }
+            marcadoresVendedores.clear()
+
+            val categoriaActual = viewModel.categoriaActiva.value ?: "Todas"
+            binding.tvEstadoFiltroMapa.text = if (categoriaActual == "Todas") {
+                "Puestos en mapa: ${aprobadas.size}"
+            } else {
+                "Categoría: $categoriaActual • Puestos en mapa: ${aprobadas.size}"
+            }
+
+            for (pub in aprobadas) {
+                val estadoTexto = if (HorarioUtils.estaAbierto(pub)) "Abierto" else "Cerrado"
+                val verifTexto = if (pub.verificado) " ✓" else ""
+
+                val marker = Marker(binding.mapView).apply {
+                    relatedObject = pub.id
+                    position = GeoPoint(pub.latitud, pub.longitud)
+                    title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
+                    snippet = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+
+                    setOnMarkerClickListener { m, _ ->
+                        pubSeleccionadaId = pub.id
+                        mostrarDetalleEnTarjeta(pub)
+                        m.showInfoWindow()
+                        true
+                    }
+                }
+                marcadoresVendedores.add(marker)
+                binding.mapView.overlays.add(marker)
+            }
+
+            val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
+            if (pendiente != null) {
+                enfocarVendedor(pendiente)
+            } else if (aprobadas.isNotEmpty()) {
+                val seleccionada = aprobadas.find { it.id == pubSeleccionadaId } ?: aprobadas.first()
+                pubSeleccionadaId = seleccionada.id
+                mostrarDetalleEnTarjeta(seleccionada)
+            } else {
+                pubSeleccionadaId = null
+                binding.tvMapaVendedorNombre.text = "Sin puestos con este filtro"
+                binding.tvMapaVendedorDetalle.text = "Prueba cambiar la categoría o el texto de búsqueda"
+                binding.btnMapaWhatsapp.visibility = View.GONE
+            }
+
+            binding.mapView.invalidate()
+        }
     }
 
     fun enfocarVendedor(pub: Publicacion) {
@@ -199,7 +219,7 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     }
 
     private fun mostrarDetalleEnTarjeta(pub: Publicacion) {
-        val estado = if (HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)) "Abierto" else "Cerrado"
+        val estado = if (HorarioUtils.estaAbierto(pub)) "Abierto" else "Cerrado"
         val verif = if (pub.verificado) " ✓" else ""
         val prom = pub.calcularPromedioEstrellas()
         val estrellas = if (pub.calificaciones.isNotEmpty()) {
@@ -209,22 +229,23 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         }
 
         binding.tvMapaVendedorNombre.text = "${pub.nombreTienda}$verif ($estado)$estrellas"
-        binding.tvMapaVendedorDetalle.text = "${HorarioUtils.textoModalidad(pub.modalidadEntrega)} • ${pub.horaApertura}-${pub.horaCierre}"
+        binding.tvMapaVendedorDetalle.text = "${HorarioUtils.estaAbierto(pub)} • ${pub.horaApertura}-${pub.horaCierre}"
 
-        val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
-        if (bmpPerfil != null) {
-            binding.ivMapaPerfil.setImageBitmap(bmpPerfil)
-            binding.ivMapaPerfil.setOnClickListener {
-                ImageZoomDialog.mostrar(requireContext(), bmpPerfil)
+        ImageUtils.cargarImagen(
+            imageView = binding.ivMapaPerfil,
+            url = pub.fotoPerfilUrl,
+            base64Fallback = pub.fotoPerfilBase64,
+            placeholderRes = android.R.drawable.ic_menu_myplaces,
+            habilitarZoom = true
+        )
+
+        if (pub.whatsapp.isNotBlank()) {
+            binding.btnMapaWhatsapp.visibility = View.VISIBLE
+            binding.btnMapaWhatsapp.setOnClickListener {
+                WhatsAppHelper.abrirChat(requireContext(), pub.whatsapp, pub.nombreTienda)
             }
         } else {
-            binding.ivMapaPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
-            binding.ivMapaPerfil.setOnClickListener(null)
-        }
-
-        binding.btnMapaWhatsapp.visibility = View.VISIBLE
-        binding.btnMapaWhatsapp.setOnClickListener {
-            WhatsAppHelper.abrirChat(requireContext(), pub.whatsapp, pub.nombreTienda)
+            binding.btnMapaWhatsapp.visibility = View.GONE
         }
     }
 
@@ -272,7 +293,6 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        listenerRegistration?.remove()
         binding.mapView.onDetach()
         _binding = null
     }

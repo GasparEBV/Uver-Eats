@@ -53,26 +53,26 @@
             android:layout_marginBottom="14dp"
             android:hint="Nombre de tu tienda o apodo (ej. Antojitos Ana)" />
 
-        <!-- Selector fácil de horario con reloj -->
+        <!-- Selector fácil de horario base y por día -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:text="Horario de venta:"
+            android:layout_marginBottom="4dp"
+            android:text="Horario base (aplica a todos los días activos):"
             android:textColor="#1E293B"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHoraApertura"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="Abre: 08:00"
@@ -83,13 +83,30 @@
                 android:id="@+id/btnHoraCierre"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="Cierra: 16:00"
                 android:textAllCaps="false"
                 android:textColor="#153E75" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="Días disponibles (toca las horas de un día para personalizarlo):"
+            android:textColor="#475569"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/contenedorDiasHorario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="10dp" />
 
         <!-- Modalidad de entrega -->
         <TextView
@@ -140,8 +157,9 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginBottom="16dp"
-            android:hint="WhatsApp de contacto (10 dígitos)"
-            android:inputType="phone" />
+            android:hint="WhatsApp de contacto (opcional, 10 dígitos)"
+            android:inputType="phone"
+            android:maxLength="10" />
 
         <!-- Foto del lugar donde se ubica -->
         <TextView

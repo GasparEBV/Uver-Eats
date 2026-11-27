@@ -17,7 +17,6 @@ import com.example.uvereats.databinding.ItemPublicacionDirectorioBinding
 import com.example.uvereats.model.Publicacion
 import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
-import com.example.uvereats.utils.ImageZoomDialog
 import com.example.uvereats.utils.WhatsAppHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -25,7 +24,8 @@ import java.util.Locale
 
 class DirectorioAdapter(
     private var lista: List<Publicacion>,
-    private val onVerEnMapa: ((Publicacion) -> Unit)? = null
+    private val onVerEnMapa: ((Publicacion) -> Unit)? = null,
+    private val onCalificacionGuardada: (() -> Unit)? = null
 ) : RecyclerView.Adapter<DirectorioAdapter.ViewHolder>() {
 
     inner class ViewHolder(val binding: ItemPublicacionDirectorioBinding) :
@@ -42,15 +42,43 @@ class DirectorioAdapter(
         val pub = lista[position]
         val b = holder.binding
         val context = b.root.context
+        val sufijoEditada = if (pub.editada) " • Editada" else ""
 
         b.tvDirTienda.text = pub.nombreTienda
-        b.tvDirVerificado.visibility = if (pub.verificado) View.VISIBLE else View.GONE
-        b.tvDirHorarioTexto.text = "Horario: ${pub.horaApertura} - ${pub.horaCierre}"
+        b.tvDirHorarioTexto.text = HorarioUtils.textoHorario(pub)
         b.tvDirModalidad.text = HorarioUtils.textoModalidad(pub.modalidadEntrega)
         b.tvDirDescripcion.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
 
-        // Estado Abierto / Cerrado automático
-        val abierto = HorarioUtils.estaAbierto(pub.horaApertura, pub.horaCierre)
+        if (pub.anclada) {
+            b.root.strokeColor = Color.parseColor("#D97706")
+            b.root.strokeWidth = 4
+            b.tvDirVerificado.visibility = View.VISIBLE
+            b.tvDirVerificado.text = if (pub.verificado) {
+                "Anclado • Vendedor Verificado$sufijoEditada"
+            } else {
+                "Comunicado Fijado • Moderación UV$sufijoEditada"
+            }
+            b.tvDirVerificado.setTextColor(Color.parseColor("#B45309"))
+        } else {
+            b.root.strokeWidth = 0
+            when {
+                pub.verificado -> {
+                    b.tvDirVerificado.visibility = View.VISIBLE
+                    b.tvDirVerificado.text = "Vendedor Verificado$sufijoEditada"
+                    b.tvDirVerificado.setTextColor(Color.parseColor("#0284C7"))
+                }
+                pub.editada -> {
+                    b.tvDirVerificado.visibility = View.VISIBLE
+                    b.tvDirVerificado.text = "Publicación editada"
+                    b.tvDirVerificado.setTextColor(Color.parseColor("#475569"))
+                }
+                else -> {
+                    b.tvDirVerificado.visibility = View.GONE
+                }
+            }
+        }
+
+        val abierto = HorarioUtils.estaAbierto(pub)
         if (abierto) {
             b.tvDirEstadoHorario.text = "Abierto"
             b.tvDirEstadoHorario.setBackgroundColor(Color.parseColor("#DCFCE7"))
@@ -61,7 +89,6 @@ class DirectorioAdapter(
             b.tvDirEstadoHorario.setTextColor(Color.parseColor("#991B1B"))
         }
 
-        // Promedio de estrellas
         val promedio = pub.calcularPromedioEstrellas()
         val total = pub.calificaciones.size
         b.tvDirCalificacion.text = if (total > 0) {
@@ -74,31 +101,34 @@ class DirectorioAdapter(
             mostrarDialogoCalificacion(context, pub)
         }
 
-        // Foto de perfil + zoom
-        val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
-        if (bmpPerfil != null) {
-            b.ivDirPerfil.setImageBitmap(bmpPerfil)
-            b.ivDirPerfil.setOnClickListener { ImageZoomDialog.mostrar(context, bmpPerfil) }
-        } else {
-            b.ivDirPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
-            b.ivDirPerfil.setOnClickListener(null)
-        }
+        ImageUtils.cargarImagen(
+            imageView = b.ivDirPerfil,
+            url = pub.fotoPerfilUrl,
+            base64Fallback = pub.fotoPerfilBase64,
+            placeholderRes = android.R.drawable.ic_menu_myplaces,
+            habilitarZoom = true
+        )
 
-        // Foto de ubicación + zoom
-        val bmpUbicacion = ImageUtils.base64ToBitmap(pub.fotoUbicacionBase64)
-        if (bmpUbicacion != null) {
+        val tieneFotoUbicacion = pub.fotoUbicacionUrl.isNotBlank() || pub.fotoUbicacionBase64.isNotBlank()
+        if (tieneFotoUbicacion) {
             b.tvLabelDirUbicacion.visibility = View.VISIBLE
             b.ivDirUbicacion.visibility = View.VISIBLE
-            b.ivDirUbicacion.setImageBitmap(bmpUbicacion)
-            b.ivDirUbicacion.setOnClickListener { ImageZoomDialog.mostrar(context, bmpUbicacion) }
+            ImageUtils.cargarImagen(
+                imageView = b.ivDirUbicacion,
+                url = pub.fotoUbicacionUrl,
+                base64Fallback = pub.fotoUbicacionBase64,
+                placeholderRes = android.R.drawable.ic_menu_mapmode,
+                habilitarZoom = true
+            )
         } else {
             b.tvLabelDirUbicacion.visibility = View.GONE
             b.ivDirUbicacion.visibility = View.GONE
         }
 
-        // Lista de productos + categoría + descuento + zoom + pedido directo
+        val tieneWhatsapp = pub.whatsapp.isNotBlank()
         b.contenedorDirProductos.removeAllViews()
         val inflater = LayoutInflater.from(context)
+
         for (prod in pub.productos) {
             val prodBinding = ItemProductoPublicoBinding.inflate(inflater, b.contenedorDirProductos, false)
             prodBinding.tvProdPubNombre.text = prod.nombre
@@ -118,23 +148,27 @@ class DirectorioAdapter(
                 prodBinding.tvProdPubPrecio.setTextColor(Color.parseColor("#153E75"))
             }
 
-            val bmpProd = ImageUtils.base64ToBitmap(prod.imagenBase64)
-            if (bmpProd != null) {
-                prodBinding.ivProdPubImagen.setImageBitmap(bmpProd)
-                prodBinding.ivProdPubImagen.setOnClickListener {
-                    ImageZoomDialog.mostrar(context, bmpProd)
-                }
-            }
+            ImageUtils.cargarImagen(
+                imageView = prodBinding.ivProdPubImagen,
+                url = prod.imagenUrl,
+                base64Fallback = prod.imagenBase64,
+                placeholderRes = android.R.drawable.ic_menu_gallery,
+                habilitarZoom = true
+            )
 
-            prodBinding.root.setOnClickListener {
-                val etiquetaProducto = String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
-                WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, etiquetaProducto)
+            if (tieneWhatsapp) {
+                prodBinding.btnProdPubWhatsapp.visibility = View.VISIBLE
+                prodBinding.btnProdPubWhatsapp.setOnClickListener {
+                    val etiquetaProducto = String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
+                    WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, etiquetaProducto)
+                }
+            } else {
+                prodBinding.btnProdPubWhatsapp.visibility = View.GONE
             }
 
             b.contenedorDirProductos.addView(prodBinding.root)
         }
 
-        // Botón para ubicar al vendedor en la pestaña Mapa
         if (pub.latitud != 0.0 && pub.longitud != 0.0) {
             b.btnDirVerMapa.visibility = View.VISIBLE
             b.btnDirVerMapa.setOnClickListener {
@@ -144,25 +178,17 @@ class DirectorioAdapter(
             b.btnDirVerMapa.visibility = View.GONE
         }
 
-        b.btnDirWhatsapp.setOnClickListener {
-            mostrarSelectorProductoWhatsApp(context, pub)
+        if (tieneWhatsapp) {
+            b.btnDirWhatsapp.visibility = View.VISIBLE
+            b.btnDirWhatsapp.setOnClickListener {
+                mostrarSelectorProductoWhatsApp(context, pub)
+            }
+        } else {
+            b.btnDirWhatsapp.visibility = View.GONE
         }
 
-        if (pub.anclada) {
-            b.root.strokeColor = Color.parseColor("#D97706")
-            b.root.strokeWidth = 4
-            b.tvDirVerificado.visibility = View.VISIBLE
-            b.tvDirVerificado.text = if (pub.verificado) {
-                "📌 Anclado • ✓ Vendedor Verificado"
-            } else {
-                "📌 Comunicado Fijado • Moderación UV"
-            }
-            b.tvDirVerificado.setTextColor(Color.parseColor("#B45309"))
-        } else {
-            b.root.strokeWidth = 0
-            b.tvDirVerificado.visibility = if (pub.verificado) View.VISIBLE else View.GONE
-            b.tvDirVerificado.text = "✓ Vendedor Verificado"
-            b.tvDirVerificado.setTextColor(Color.parseColor("#0284C7"))
+        b.btnDirReportar.setOnClickListener {
+            mostrarDialogoReporte(context, pub)
         }
     }
 
@@ -219,10 +245,79 @@ class DirectorioAdapter(
                     .update("calificaciones.$uidActual", estrellas)
                     .addOnSuccessListener {
                         Toast.makeText(context, "Calificación guardada (${estrellas.toInt()} ★)", Toast.LENGTH_SHORT).show()
+                        onCalificacionGuardada?.invoke()
                     }
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    private fun mostrarDialogoReporte(context: Context, pub: Publicacion) {
+        val userActual = FirebaseAuth.getInstance().currentUser ?: return
+        val uidActual = userActual.uid
+        val docIdReporte = "${pub.id}_$uidActual"
+        val db = FirebaseFirestore.getInstance()
+
+        db.collection("reportes").document(docIdReporte).get()
+            .addOnSuccessListener { existente ->
+                if (existente.exists()) {
+                    Toast.makeText(
+                        context,
+                        "Ya enviaste un reporte para esta publicación.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@addOnSuccessListener
+                }
+
+                val motivos = arrayOf(
+                    "Producto prohibido o peligroso",
+                    "Información engañosa o precios falsos",
+                    "Spam o publicidad ajena al campus",
+                    "Suplantación de identidad o acoso"
+                )
+                var motivoSeleccionado = motivos[0]
+
+                AlertDialog.Builder(context)
+                    .setTitle("Reportar a ${pub.nombreTienda}")
+                    .setSingleChoiceItems(motivos, 0) { _, which ->
+                        motivoSeleccionado = motivos[which]
+                    }
+                    .setPositiveButton("Enviar reporte") { _, _ ->
+                        val matriculaReportante = userActual.email
+                            ?.substringAfter("z", "")
+                            ?.substringBefore("@", "")
+                            ?.uppercase(Locale.getDefault()) ?: uidActual
+
+                        val reporte = hashMapOf(
+                            "publicacionId" to pub.id,
+                            "nombreTienda" to pub.nombreTienda,
+                            "vendedorUid" to pub.vendedorUid,
+                            "reportadoPorUid" to uidActual,
+                            "reportadoPorMatricula" to matriculaReportante,
+                            "motivo" to motivoSeleccionado.take(250),
+                            "fecha" to System.currentTimeMillis()
+                        )
+                        db.collection("reportes")
+                            .document(docIdReporte)
+                            .set(reporte)
+                            .addOnSuccessListener {
+                                Toast.makeText(
+                                    context,
+                                    "Reporte enviado. Un moderador revisará esta publicación.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            .addOnFailureListener {
+                                Toast.makeText(
+                                    context,
+                                    "Ya habías reportado esta publicación o no tienes permiso.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
     }
 
     override fun getItemCount(): Int = lista.size

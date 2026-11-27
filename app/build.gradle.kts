@@ -54,4 +54,13 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
 
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    // Caché y carga rápida de imágenes desde URL
+    implementation("io.coil-kt:coil:2.7.0")
+    // Cliente HTTP para subir imágenes comprimidas a Cloudinary
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Deslizar hacia abajo para actualizar directorio (Bloque B)
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // Soporte para viewModels() compartido entre Activity y Fragments (Bloque B)
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 }

@@ -5,11 +5,14 @@ import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.location.LocationManager
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -21,13 +24,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import com.example.uvereats.databinding.ActivityPublicarProductoBinding
 import com.example.uvereats.databinding.ItemProductoFormBinding
 import com.example.uvereats.model.ProductoItem
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.CloudinaryHelper
 import com.example.uvereats.utils.ImageUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
@@ -44,22 +50,41 @@ class PublicarProductoActivity : AppCompatActivity() {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
-    private val categoriasDisponibles = listOf("Comida", "Bebida", "Electrónica", "Otros")
+    private val categoriasDisponibles = listOf("Comida", "Bebida", "Electrónica", "Servicios", "Otros")
 
+    private var fechaCreacionPrevia = 0L
     private var publicacionIdEditar: String? = null
     private var estabaVerificado = false
+    private var estabaAprobada = false
     private var calificacionesPrevias: Map<String, Double> = emptyMap()
 
-    private var perfilBase64 = ""
-    private var ubicacionBase64 = ""
+    private var perfilUrlActual = ""
+    private var perfilBytesNuevos: ByteArray? = null
+
+    private var ubicacionUrlActual = ""
+    private var ubicacionBytesNuevos: ByteArray? = null
+
     private var horaApertura = "08:00"
     private var horaCierre = "16:00"
     private var latitudActual = 19.1652
     private var longitudActual = -96.1144
 
+    private data class FilaDiaUI(
+        val clave: String,
+        val nombre: String,
+        val checkBox: CheckBox,
+        val tvAbre: TextView,
+        val tvCierra: TextView,
+        var abre: String = "08:00",
+        var cierra: String = "16:00"
+    )
+
+    private val filasDias = mutableListOf<FilaDiaUI>()
+
     private data class FilaProductoUI(
         val itemBinding: ItemProductoFormBinding,
-        var imagenBase64: String = ""
+        var imagenUrlActual: String = "",
+        var imagenBytesNuevos: ByteArray? = null
     )
 
     private val filasProductos = mutableListOf<FilaProductoUI>()
@@ -68,14 +93,14 @@ class PublicarProductoActivity : AppCompatActivity() {
     private val pickPerfil = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             binding.ivFotoPerfil.setImageURI(it)
-            perfilBase64 = ImageUtils.uriToBase64(this, it, 280)
+            perfilBytesNuevos = ImageUtils.uriToJpegBytes(this, it, maxAncho = 450, calidad = 80)
         }
     }
 
     private val pickUbicacion = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             binding.ivFotoUbicacion.setImageURI(it)
-            ubicacionBase64 = ImageUtils.uriToBase64(this, it, 450)
+            ubicacionBytesNuevos = ImageUtils.uriToJpegBytes(this, it, maxAncho = 900, calidad = 82)
         }
     }
 
@@ -83,7 +108,7 @@ class PublicarProductoActivity : AppCompatActivity() {
         val fila = filaEsperandoFoto ?: return@registerForActivityResult
         uri?.let {
             fila.itemBinding.ivProdFormImagen.setImageURI(it)
-            fila.imagenBase64 = ImageUtils.uriToBase64(this, it, 360)
+            fila.imagenBytesNuevos = ImageUtils.uriToJpegBytes(this, it, maxAncho = 700, calidad = 80)
         }
     }
 
@@ -107,10 +132,16 @@ class PublicarProductoActivity : AppCompatActivity() {
             windowInsets
         }
 
+        inicializarFilasDias()
+
         binding.btnHoraApertura.setOnClickListener {
             mostrarReloj(horaApertura) { seleccionada ->
                 horaApertura = seleccionada
                 binding.btnHoraApertura.text = "Abre: $horaApertura"
+                for (dia in filasDias) {
+                    dia.abre = horaApertura
+                    actualizarVisualFilaDia(dia)
+                }
             }
         }
 
@@ -118,6 +149,10 @@ class PublicarProductoActivity : AppCompatActivity() {
             mostrarReloj(horaCierre) { seleccionada ->
                 horaCierre = seleccionada
                 binding.btnHoraCierre.text = "Cierra: $horaCierre"
+                for (dia in filasDias) {
+                    dia.cierra = horaCierre
+                    actualizarVisualFilaDia(dia)
+                }
             }
         }
 
@@ -144,6 +179,103 @@ class PublicarProductoActivity : AppCompatActivity() {
         binding.btnPublicar.setOnClickListener { guardarPublicacion() }
     }
 
+    private fun inicializarFilasDias() {
+        val diasDefinidos = listOf(
+            "LUN" to "Lunes",
+            "MAR" to "Martes",
+            "MIE" to "Miércoles",
+            "JUE" to "Jueves",
+            "VIE" to "Viernes",
+            "SAB" to "Sábado"
+        )
+
+        binding.contenedorDiasHorario.removeAllViews()
+        filasDias.clear()
+
+        for ((clave, nombre) in diasDefinidos) {
+            val filaLayout = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(4, 6, 4, 6)
+            }
+
+            val cb = CheckBox(this).apply {
+                text = nombre
+                isChecked = clave != "SAB"
+                textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val tvAbre = TextView(this).apply {
+                textSize = 12f
+                setPadding(18, 10, 18, 10)
+                setBackgroundColor(Color.parseColor("#EFF6FF"))
+                setTextColor(Color.parseColor("#153E75"))
+            }
+
+            val tvSeparador = TextView(this).apply {
+                text = " a "
+                textSize = 12f
+                setTextColor(Color.parseColor("#64748B"))
+            }
+
+            val tvCierra = TextView(this).apply {
+                textSize = 12f
+                setPadding(18, 10, 18, 10)
+                setBackgroundColor(Color.parseColor("#EFF6FF"))
+                setTextColor(Color.parseColor("#153E75"))
+            }
+
+            val filaDia = FilaDiaUI(
+                clave = clave,
+                nombre = nombre,
+                checkBox = cb,
+                tvAbre = tvAbre,
+                tvCierra = tvCierra,
+                abre = horaApertura,
+                cierra = horaCierre
+            )
+
+            cb.setOnCheckedChangeListener { _, _ ->
+                actualizarVisualFilaDia(filaDia)
+            }
+
+            tvAbre.setOnClickListener {
+                if (!cb.isChecked) cb.isChecked = true
+                mostrarReloj(filaDia.abre) { elegida ->
+                    filaDia.abre = elegida
+                    actualizarVisualFilaDia(filaDia)
+                }
+            }
+
+            tvCierra.setOnClickListener {
+                if (!cb.isChecked) cb.isChecked = true
+                mostrarReloj(filaDia.cierra) { elegida ->
+                    filaDia.cierra = elegida
+                    actualizarVisualFilaDia(filaDia)
+                }
+            }
+
+            actualizarVisualFilaDia(filaDia)
+
+            filaLayout.addView(cb)
+            filaLayout.addView(tvAbre)
+            filaLayout.addView(tvSeparador)
+            filaLayout.addView(tvCierra)
+
+            filasDias.add(filaDia)
+            binding.contenedorDiasHorario.addView(filaLayout)
+        }
+    }
+
+    private fun actualizarVisualFilaDia(dia: FilaDiaUI) {
+        val activo = dia.checkBox.isChecked
+        dia.tvAbre.text = dia.abre
+        dia.tvCierra.text = dia.cierra
+        dia.tvAbre.alpha = if (activo) 1.0f else 0.4f
+        dia.tvCierra.alpha = if (activo) 1.0f else 0.4f
+    }
+
     private fun mostrarReloj(horaActual: String, onSeleccionada: (String) -> Unit) {
         val partes = horaActual.split(":")
         val h = partes.getOrNull(0)?.toIntOrNull() ?: 8
@@ -161,7 +293,10 @@ class PublicarProductoActivity : AppCompatActivity() {
             binding.contenedorProductosForm,
             false
         )
-        val fila = FilaProductoUI(itemBinding, productoExistente?.imagenBase64 ?: "")
+        val fila = FilaProductoUI(
+            itemBinding = itemBinding,
+            imagenUrlActual = productoExistente?.imagenUrl ?: ""
+        )
 
         val adapterCategorias = ArrayAdapter(
             this,
@@ -185,9 +320,12 @@ class PublicarProductoActivity : AppCompatActivity() {
                 itemBinding.spinnerProdFormCategoria.setSelection(idxCategoria)
             }
             itemBinding.etProdFormDetalles.setText(productoExistente.detalles)
-            ImageUtils.base64ToBitmap(productoExistente.imagenBase64)?.let {
-                itemBinding.ivProdFormImagen.setImageBitmap(it)
-            }
+            ImageUtils.cargarImagen(
+                itemBinding.ivProdFormImagen,
+                productoExistente.imagenUrl,
+                productoExistente.imagenBase64,
+                habilitarZoom = false
+            )
         }
 
         itemBinding.btnProdFormSeleccionarFoto.setOnClickListener {
@@ -214,7 +352,9 @@ class PublicarProductoActivity : AppCompatActivity() {
                 val pub = doc.toObject(Publicacion::class.java) ?: return@addOnSuccessListener
 
                 estabaVerificado = pub.verificado
+                estabaAprobada = pub.estado == "APROBADA" || pub.editada
                 calificacionesPrevias = pub.calificaciones
+                fechaCreacionPrevia = pub.fechaCreacion
 
                 binding.etNombreTienda.setText(pub.nombreTienda)
                 binding.etDescripcion.setText(pub.descripcion)
@@ -224,6 +364,30 @@ class PublicarProductoActivity : AppCompatActivity() {
                 horaCierre = pub.horaCierre
                 binding.btnHoraApertura.text = "Abre: $horaApertura"
                 binding.btnHoraCierre.text = "Cierra: $horaCierre"
+
+                if (pub.horariosPorDia.isNotEmpty()) {
+                    for (dia in filasDias) {
+                        val rango = pub.horariosPorDia[dia.clave]
+                        if (rango != null && rango.contains("-")) {
+                            val partes = rango.split("-")
+                            dia.checkBox.isChecked = true
+                            dia.abre = partes[0].trim()
+                            dia.cierra = partes[1].trim()
+                        } else {
+                            dia.checkBox.isChecked = false
+                            dia.abre = horaApertura
+                            dia.cierra = horaCierre
+                        }
+                        actualizarVisualFilaDia(dia)
+                    }
+                } else {
+                    for (dia in filasDias) {
+                        dia.checkBox.isChecked = true
+                        dia.abre = horaApertura
+                        dia.cierra = horaCierre
+                        actualizarVisualFilaDia(dia)
+                    }
+                }
 
                 when (pub.modalidadEntrega) {
                     "PUNTO_ENCUENTRO" -> binding.rbPuntoEncuentro.isChecked = true
@@ -240,11 +404,23 @@ class PublicarProductoActivity : AppCompatActivity() {
                     longitudActual
                 )
 
-                perfilBase64 = pub.fotoPerfilBase64
-                ImageUtils.base64ToBitmap(perfilBase64)?.let { binding.ivFotoPerfil.setImageBitmap(it) }
+                perfilUrlActual = pub.fotoPerfilUrl
+                ImageUtils.cargarImagen(
+                    binding.ivFotoPerfil,
+                    pub.fotoPerfilUrl,
+                    pub.fotoPerfilBase64,
+                    placeholderRes = android.R.drawable.ic_menu_myplaces,
+                    habilitarZoom = false
+                )
 
-                ubicacionBase64 = pub.fotoUbicacionBase64
-                ImageUtils.base64ToBitmap(ubicacionBase64)?.let { binding.ivFotoUbicacion.setImageBitmap(it) }
+                ubicacionUrlActual = pub.fotoUbicacionUrl
+                ImageUtils.cargarImagen(
+                    binding.ivFotoUbicacion,
+                    pub.fotoUbicacionUrl,
+                    pub.fotoUbicacionBase64,
+                    placeholderRes = android.R.drawable.ic_menu_mapmode,
+                    habilitarZoom = false
+                )
 
                 binding.contenedorProductosForm.removeAllViews()
                 filasProductos.clear()
@@ -413,11 +589,31 @@ class PublicarProductoActivity : AppCompatActivity() {
         val descripcion = binding.etDescripcion.text.toString().trim()
         val whatsapp = binding.etWhatsapp.text.toString().trim()
 
+        if (nombreTienda.isEmpty()) {
+            Toast.makeText(this, "Ingresa el nombre de tu tienda o servicio", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (whatsapp.isNotEmpty() && whatsapp.length < 10) {
+            Toast.makeText(this, "Si agregas WhatsApp, debe tener 10 dígitos", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val mapaHorarios = LinkedHashMap<String, String>()
+        for (dia in filasDias) {
+            if (dia.checkBox.isChecked) {
+                mapaHorarios[dia.clave] = "${dia.abre}-${dia.cierra}"
+            }
+        }
+        if (mapaHorarios.isEmpty()) {
+            Toast.makeText(this, "Selecciona al menos un día de la semana disponible", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val uidActual = auth.currentUser?.uid ?: return
         val prefsEnvio = getSharedPreferences("uvereats_limites", Context.MODE_PRIVATE)
         val ultimoEnvio = prefsEnvio.getLong("ultimo_envio_$uidActual", 0L)
         val tiempoTranscurrido = System.currentTimeMillis() - ultimoEnvio
-        val esperaMinimaMs = 5 * 60 * 1000L // 5 minutos
+        val esperaMinimaMs = 5 * 60 * 1000L
 
         if (tiempoTranscurrido < esperaMinimaMs) {
             val minutosRestantes = ((esperaMinimaMs - tiempoTranscurrido) / 60000L) + 1
@@ -429,24 +625,15 @@ class PublicarProductoActivity : AppCompatActivity() {
             return
         }
 
-        if (nombreTienda.isEmpty() || whatsapp.length < 10) {
-            Toast.makeText(this, "Ingresa el nombre de tu tienda y un WhatsApp de 10 dígitos", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val listaProductos = mutableListOf<ProductoItem>()
         for (fila in filasProductos) {
             val nomProd = fila.itemBinding.etProdFormNombre.text.toString().trim()
             val precioProd = fila.itemBinding.etProdFormPrecio.text.toString().toDoubleOrNull() ?: 0.0
             val precioAntProd = fila.itemBinding.etProdFormPrecioAnterior.text.toString().toDoubleOrNull() ?: 0.0
-            val categoriaProd = fila.itemBinding.spinnerProdFormCategoria.selectedItem?.toString() ?: "Comida"
-            val detProd = fila.itemBinding.etProdFormDetalles.text.toString().trim()
 
             if (nomProd.isEmpty() || precioProd <= 0.0) {
                 Toast.makeText(this, "Completa nombre y precio válido en todos tus productos", Toast.LENGTH_SHORT).show()
                 return
             }
-
             if (precioAntProd > 0.0 && precioAntProd <= precioProd) {
                 Toast.makeText(
                     this,
@@ -455,62 +642,130 @@ class PublicarProductoActivity : AppCompatActivity() {
                 ).show()
                 return
             }
-
-            listaProductos.add(
-                ProductoItem(
-                    nombre = nomProd,
-                    precio = precioProd,
-                    precioAnterior = precioAntProd,
-                    categoria = categoriaProd,
-                    detalles = detProd,
-                    imagenBase64 = fila.imagenBase64
-                )
-            )
         }
 
-        val modalidad = when {
-            binding.rbPuntoEncuentro.isChecked -> "PUNTO_ENCUENTRO"
-            binding.rbAmbos.isChecked -> "AMBOS"
-            else -> "ZONA_FIJA"
-        }
-
+        val textoOriginalBoton = binding.btnPublicar.text
         binding.btnPublicar.isEnabled = false
+        binding.btnPublicar.text = "Subiendo imágenes..."
 
-        val docRef = if (publicacionIdEditar != null) {
-            db.collection("publicaciones").document(publicacionIdEditar!!)
-        } else {
-            db.collection("publicaciones").document()
-        }
+        lifecycleScope.launch {
+            try {
+                val urlPerfilFinal = if (perfilBytesNuevos != null) {
+                    CloudinaryHelper.subirImagenJpeg(perfilBytesNuevos!!)
+                        ?: throw IllegalStateException("No se pudo subir la foto de perfil")
+                } else {
+                    perfilUrlActual
+                }
 
-        val publicacion = Publicacion(
-            id = docRef.id,
-            vendedorUid = auth.currentUser?.uid ?: "",
-            nombreTienda = nombreTienda,
-            descripcion = descripcion,
-            horaApertura = horaApertura,
-            horaCierre = horaCierre,
-            modalidadEntrega = modalidad,
-            whatsapp = whatsapp,
-            fotoPerfilBase64 = perfilBase64,
-            fotoUbicacionBase64 = ubicacionBase64,
-            productos = listaProductos,
-            latitud = latitudActual,
-            longitud = longitudActual,
-            activa = false,
-            estado = "PENDIENTE",
-            verificado = estabaVerificado,
-            calificaciones = calificacionesPrevias
-        )
+                val urlUbicacionFinal = if (ubicacionBytesNuevos != null) {
+                    CloudinaryHelper.subirImagenJpeg(ubicacionBytesNuevos!!)
+                        ?: throw IllegalStateException("No se pudo subir la foto del punto de venta")
+                } else {
+                    ubicacionUrlActual
+                }
 
-        docRef.set(publicacion)
-            .addOnSuccessListener {
-                Toast.makeText(this, "Publicación enviada a revisión del moderador", Toast.LENGTH_LONG).show()
-                finish()
-                prefsEnvio.edit().putLong("ultimo_envio_$uidActual", System.currentTimeMillis()).apply()
-            }
-            .addOnFailureListener { e ->
+                val listaProductos = mutableListOf<ProductoItem>()
+                for (fila in filasProductos) {
+                    val nomProd = fila.itemBinding.etProdFormNombre.text.toString().trim()
+                    val precioProd = fila.itemBinding.etProdFormPrecio.text.toString().toDoubleOrNull() ?: 0.0
+                    val precioAntProd = fila.itemBinding.etProdFormPrecioAnterior.text.toString().toDoubleOrNull() ?: 0.0
+                    val categoriaProd = fila.itemBinding.spinnerProdFormCategoria.selectedItem?.toString() ?: "Comida"
+                    val detProd = fila.itemBinding.etProdFormDetalles.text.toString().trim()
+
+                    val urlProdFinal = if (fila.imagenBytesNuevos != null) {
+                        CloudinaryHelper.subirImagenJpeg(fila.imagenBytesNuevos!!)
+                            ?: throw IllegalStateException("No se pudo subir la foto de \"$nomProd\"")
+                    } else {
+                        fila.imagenUrlActual
+                    }
+
+                    listaProductos.add(
+                        ProductoItem(
+                            nombre = nomProd,
+                            precio = precioProd,
+                            precioAnterior = precioAntProd,
+                            categoria = categoriaProd,
+                            detalles = detProd,
+                            imagenUrl = urlProdFinal,
+                            imagenBase64 = ""
+                        )
+                    )
+                }
+
+                val modalidad = when {
+                    binding.rbPuntoEncuentro.isChecked -> "PUNTO_ENCUENTRO"
+                    binding.rbAmbos.isChecked -> "AMBOS"
+                    else -> "ZONA_FIJA"
+                }
+
+                val docRef = if (publicacionIdEditar != null) {
+                    db.collection("publicaciones").document(publicacionIdEditar!!)
+                } else {
+                    db.collection("publicaciones").document()
+                }
+
+                val fechaFinal = if (publicacionIdEditar != null && fechaCreacionPrevia > 0L) {
+                    fechaCreacionPrevia
+                } else {
+                    System.currentTimeMillis()
+                }
+
+                val primeraFilaActiva = filasDias.first { it.checkBox.isChecked }
+
+                val publicacion = Publicacion(
+                    id = docRef.id,
+                    vendedorUid = uidActual,
+                    nombreTienda = nombreTienda,
+                    descripcion = descripcion,
+                    horaApertura = primeraFilaActiva.abre,
+                    horaCierre = primeraFilaActiva.cierra,
+                    horariosPorDia = mapaHorarios,
+                    modalidadEntrega = modalidad,
+                    whatsapp = whatsapp,
+                    fotoPerfilUrl = urlPerfilFinal,
+                    fotoPerfilBase64 = "",
+                    fotoUbicacionUrl = urlUbicacionFinal,
+                    fotoUbicacionBase64 = "",
+                    productos = listaProductos,
+                    latitud = latitudActual,
+                    longitud = longitudActual,
+                    activa = false,
+                    estado = "PENDIENTE",
+                    motivoRechazo = "",
+                    verificado = estabaVerificado,
+                    editada = (publicacionIdEditar != null && estabaAprobada),
+                    fechaCreacion = fechaFinal,
+                    calificaciones = calificacionesPrevias
+                )
+
+                docRef.set(publicacion)
+                    .addOnSuccessListener {
+                        prefsEnvio.edit().putLong("ultimo_envio_$uidActual", System.currentTimeMillis()).apply()
+                        Toast.makeText(
+                            this@PublicarProductoActivity,
+                            "Publicación enviada a revisión del moderador",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        finish()
+                    }
+                    .addOnFailureListener { e ->
+                        binding.btnPublicar.isEnabled = true
+                        binding.btnPublicar.text = textoOriginalBoton
+                        Toast.makeText(
+                            this@PublicarProductoActivity,
+                            "Error al guardar: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            } catch (e: Exception) {
                 binding.btnPublicar.isEnabled = true
-                Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show()
+                binding.btnPublicar.text = textoOriginalBoton
+                Toast.makeText(
+                    this@PublicarProductoActivity,
+                    e.message ?: "Error al subir imágenes",
+                    Toast.LENGTH_LONG
+                ).show()
             }
+        }
     }
 }

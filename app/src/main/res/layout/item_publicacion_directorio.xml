@@ -192,5 +192,17 @@
             app:cornerRadius="10dp"
             app:icon="@android:drawable/ic_menu_send" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDirReportar"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="end"
+            android:layout_marginTop="4dp"
+            android:text="Reportar publicación"
+            android:textAllCaps="false"
+            android:textColor="#64748B"
+            android:textSize="12sp" />
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

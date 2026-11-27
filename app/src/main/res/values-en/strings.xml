@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">UVer Eats</string>
+    <string name="campus_subtitulo">UV Campus</string>
+    <string name="btn_moderar">Moderate</string>
+    <string name="btn_vender">+ Sell</string>
+    <string name="btn_opciones">Options</string>
+
+    <string name="tab_directorio">Directory</string>
+    <string name="tab_mapa">Map</string>
+    <string name="tab_mis_posts">My Posts</string>
+
+    <string name="menu_idioma">Change language (ES / EN)</string>
+    <string name="menu_reportar_bug">Report a bug or issue</string>
+    <string name="menu_acerca_de">About Us</string>
+    <string name="menu_cerrar_sesion">Sign out</string>
+
+    <string name="titulo_idioma">Select language</string>
+    <string name="idioma_espanol">Español (Spanish)</string>
+    <string name="idioma_ingles">English</string>
+
+    <string name="titulo_about">About UVer Eats</string>
+    <string name="mensaje_about">UVer Eats (v1.0)\n\nA student-built campus marketplace created by Computer Engineering students at Universidad Veracruzana to connect buyers and student sellers across campus.\n\nDisclaimer: This application is an independent student project and is not officially affiliated with or managed by Universidad Veracruzana.\n\nSupport contact: contacto@uvereats.mx</string>
+    <string name="btn_cerrar">Close</string>
+
+    <string name="titulo_bug">Report a bug or issue</string>
+    <string name="subtitulo_bug">Describe what happened and which screen you were using so we can fix it:</string>
+    <string name="hint_bug">Example: When opening the map tab, my GPS marker takes a few seconds to center...</string>
+    <string name="btn_enviar_bug">Send report</string>
+    <string name="btn_cancelar">Cancel</string>
+    <string name="bug_descripcion_corta">Please describe the issue using at least 10 characters.</string>
+    <string name="bug_enviado_ok">Bug report sent. Thank you for helping improve UVer Eats.</string>
+    <string name="bug_enviado_error">Could not send report: %1$s</string>
+
+    <string name="limite_tiendas_alcanzado">Limit reached: maximum 2 active or pending stores. Edit or delete one in My Posts.</string>
+    <string name="cuenta_suspendida_vivo">Your account has been suspended by a moderator.</string>
+    <string name="btn_entendido">Got it</string>
+</resources>

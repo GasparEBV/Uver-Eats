@@ -2,32 +2,54 @@ package com.example.uvereats
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.text.InputFilter
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import com.example.uvereats.databinding.ActivityMainBinding
 import com.example.uvereats.model.Publicacion
 import com.example.uvereats.ui.auth.LoginActivity
 import com.example.uvereats.ui.home.HomePagerAdapter
 import com.example.uvereats.ui.home.MapaFragment
+import com.example.uvereats.ui.home.PublicacionesViewModel
 import com.example.uvereats.ui.moderador.ModeradorActivity
 import com.example.uvereats.ui.pos.PublicarProductoActivity
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import org.osmdroid.config.Configuration
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+
+    private lateinit var publicacionesViewModel: PublicacionesViewModel
+    private val refrescarAlVolverLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        publicacionesViewModel.cargarPublicaciones()
+    }
     var publicacionPendienteMapa: Publicacion? = null
 
-    private var usuarioListener: com.google.firebase.firestore.ListenerRegistration? = null
-    private var avisoListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var usuarioListener: ListenerRegistration? = null
+    private var avisoListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,29 +71,24 @@ class MainActivity : AppCompatActivity() {
 
         val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "ESTUDIANTE"
 
-        // Todos los usuarios (incluidos moderadores) pueden publicar productos
         binding.btnQuieroVender.visibility = View.VISIBLE
         binding.btnQuieroVender.setOnClickListener {
             verificarLimiteYAbrirPublicar()
         }
 
-        // Botón adicional exclusivo para moderadores
+        publicacionesViewModel = ViewModelProvider(this)[PublicacionesViewModel::class.java]
+
         if (rolUsuario == "MODERADOR") {
             binding.btnModerar.visibility = View.VISIBLE
             binding.btnModerar.setOnClickListener {
-                startActivity(Intent(this, ModeradorActivity::class.java))
+                refrescarAlVolverLauncher.launch(Intent(this, ModeradorActivity::class.java))
             }
         } else {
             binding.btnModerar.visibility = View.GONE
         }
 
-        binding.btnCerrarSesion.setOnClickListener {
-            FirebaseAuth.getInstance().signOut()
-            val intent = Intent(this, LoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-            startActivity(intent)
-            finish()
+        binding.btnOpciones.setOnClickListener { anchor ->
+            mostrarMenuOpciones(anchor)
         }
 
         binding.viewPager.adapter = HomePagerAdapter(this)
@@ -79,25 +96,169 @@ class MainActivity : AppCompatActivity() {
 
         TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
             tab.text = when (position) {
-                0 -> "Directorio"
-                1 -> "Mapa"
-                else -> "Mis Posts"
+                0 -> getString(R.string.tab_directorio)
+                1 -> getString(R.string.tab_mapa)
+                else -> getString(R.string.tab_mis_posts)
             }
         }.attach()
 
         escucharEstadoCuentaYAvisoGlobal()
     }
 
+    private fun mostrarMenuOpciones(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, getString(R.string.menu_idioma))
+        popup.menu.add(0, 2, 1, getString(R.string.menu_reportar_bug))
+        popup.menu.add(0, 3, 2, getString(R.string.menu_acerca_de))
+        popup.menu.add(0, 4, 3, getString(R.string.menu_cerrar_sesion))
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    mostrarSelectorIdioma()
+                    true
+                }
+                2 -> {
+                    mostrarDialogoReportarBug()
+                    true
+                }
+                3 -> {
+                    mostrarDialogoAboutUs()
+                    true
+                }
+                4 -> {
+                    cerrarSesion()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun mostrarSelectorIdioma() {
+        val opciones = arrayOf(
+            getString(R.string.idioma_espanol),
+            getString(R.string.idioma_ingles)
+        )
+        val idiomaActual = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        val indiceActual = if (idiomaActual.startsWith("en")) 1 else 0
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_idioma))
+            .setSingleChoiceItems(opciones, indiceActual) { dialog, which ->
+                val tag = if (which == 1) "en" else "es"
+                dialog.dismiss()
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
+    }
+
+    private fun mostrarDialogoAboutUs() {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_about))
+            .setMessage(getString(R.string.mensaje_about))
+            .setPositiveButton(getString(R.string.btn_cerrar), null)
+            .show()
+    }
+
+    private fun mostrarDialogoReportarBug() {
+        val user = FirebaseAuth.getInstance().currentUser ?: return
+
+        val categorias = listOf(
+            "Interfaz / Pantalla",
+            "Mapa y ubicación GPS",
+            "Publicaciones o imágenes",
+            "Inicio de sesión / Cuenta",
+            "Otro error"
+        )
+
+        val contenedor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(56, 20, 56, 8)
+        }
+
+        val spinnerCategoria = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_item,
+                categorias
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+        }
+
+        val etDescripcionBug = EditText(this).apply {
+            hint = getString(R.string.hint_bug)
+            minLines = 3
+            filters = arrayOf(InputFilter.LengthFilter(500))
+        }
+
+        contenedor.addView(spinnerCategoria)
+        contenedor.addView(etDescripcionBug)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_bug))
+            .setMessage(getString(R.string.subtitulo_bug))
+            .setView(contenedor)
+            .setPositiveButton(getString(R.string.btn_enviar_bug)) { _, _ ->
+                val descripcion = etDescripcionBug.text.toString().trim()
+                if (descripcion.length < 10) {
+                    Toast.makeText(this, getString(R.string.bug_descripcion_corta), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                val matricula = user.email
+                    ?.substringAfter("z", "")
+                    ?.substringBefore("@", "")
+                    ?.uppercase(Locale.getDefault()) ?: user.uid
+
+                val reporteBug = hashMapOf(
+                    "uid" to user.uid,
+                    "matricula" to matricula,
+                    "categoria" to (spinnerCategoria.selectedItem?.toString() ?: "Otro error"),
+                    "descripcion" to descripcion,
+                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                    "fecha" to System.currentTimeMillis(),
+                    "resuelto" to false
+                )
+
+                FirebaseFirestore.getInstance().collection("bugs_reportados")
+                    .add(reporteBug)
+                    .addOnSuccessListener {
+                        Toast.makeText(this, getString(R.string.bug_enviado_ok), Toast.LENGTH_LONG).show()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(
+                            this,
+                            getString(R.string.bug_enviado_error, e.message ?: "Error"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
+    }
+
+    private fun cerrarSesion() {
+        FirebaseAuth.getInstance().signOut()
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        finish()
+    }
+
     private fun escucharEstadoCuentaYAvisoGlobal() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         val db = FirebaseFirestore.getInstance()
 
-        // 1. Expulsión inmediata si un moderador suspende la cuenta en vivo
         usuarioListener = db.collection("usuarios").document(uid)
             .addSnapshotListener { doc, _ ->
                 if (doc != null && doc.getBoolean("baneado") == true) {
                     FirebaseAuth.getInstance().signOut()
-                    Toast.makeText(this, "Tu cuenta ha sido suspendida por un moderador.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.cuenta_suspendida_vivo), Toast.LENGTH_LONG).show()
                     val intent = Intent(this, LoginActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                     }
@@ -106,7 +267,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-        // 2. Mensaje emergente global publicado por los moderadores
         avisoListener = db.collection("configuracion").document("aviso_global")
             .addSnapshotListener { doc, _ ->
                 if (doc == null || !doc.exists()) return@addSnapshotListener
@@ -121,10 +281,10 @@ class MainActivity : AppCompatActivity() {
                 val mensaje = doc.getString("mensaje") ?: ""
 
                 if (mensaje.isNotBlank() && !isFinishing) {
-                    androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("📢 $titulo")
+                    AlertDialog.Builder(this)
+                        .setTitle(titulo)
                         .setMessage(mensaje)
-                        .setPositiveButton("Entendido") { _, _ ->
+                        .setPositiveButton(getString(R.string.btn_entendido)) { _, _ ->
                             prefs.edit().putString("ultimo_aviso_visto", idAviso).apply()
                         }
                         .show()
@@ -164,11 +324,11 @@ class MainActivity : AppCompatActivity() {
                 if (vigentes >= 2) {
                     Toast.makeText(
                         this,
-                        "Límite alcanzado: máximo 2 tiendas activas o en revisión. Edita o elimina una en 'Mis Posts'.",
+                        getString(R.string.limite_tiendas_alcanzado),
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
-                    startActivity(Intent(this, PublicarProductoActivity::class.java))
+                    refrescarAlVolverLauncher.launch(Intent(this, PublicarProductoActivity::class.java))
                 }
             }
     }

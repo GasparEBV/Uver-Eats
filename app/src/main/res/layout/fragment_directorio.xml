@@ -11,7 +11,7 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="8dp"
         app:cardBackgroundColor="#FFFFFF"
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp">
@@ -19,11 +19,11 @@
         <EditText
             android:id="@+id/etBuscarVendedor"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="46dp"
             android:background="@android:color/transparent"
             android:drawableStart="@android:drawable/ic_menu_search"
             android:drawablePadding="10dp"
-            android:hint="Buscar producto o facultad..."
+            android:hint="Buscar producto, servicio o facultad..."
             android:inputType="text"
             android:paddingHorizontal="14dp"
             android:textSize="14sp" />
@@ -32,7 +32,6 @@
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -72,6 +71,13 @@
                 android:text="Electrónica" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/chipServicios"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Servicios" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/chipOtros"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
@@ -80,44 +86,72 @@
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
-    <EditText
-        android:id="@+id/etPrecioMaximo"
+    <!-- Fila compacta: Precio máximo + Ordenamiento -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp"
-        android:background="@android:drawable/edit_text"
-        android:hint="Filtrar por precio máximo (ej. 35)"
-        android:inputType="numberDecimal"
-        android:paddingHorizontal="12dp"
-        android:textSize="13sp" />
+        android:layout_marginBottom="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etPrecioMaximo"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@android:drawable/edit_text"
+            android:hint="Precio máx. ($)"
+            android:inputType="numberDecimal"
+            android:paddingHorizontal="10dp"
+            android:textSize="13sp" />
+
+        <Spinner
+            android:id="@+id/spinnerOrdenarDirectorio"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1.15"
+            android:background="@android:drawable/btn_dropdown" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvContadorVendedores"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="8dp"
         android:text="Cargando publicaciones..."
         android:textColor="#1E293B"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tvSinResultados"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:gravity="center"
-        android:text="No hay publicaciones aprobadas todavía."
-        android:textColor="#64748B"
-        android:textSize="14sp"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvDirectorio"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefreshDirectorio"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvDirectorio"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false" />
+
+            <TextView
+                android:id="@+id/tvSinResultados"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:gravity="center"
+                android:text="No hay publicaciones que coincidan con tu búsqueda."
+                android:textColor="#64748B"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </LinearLayout>

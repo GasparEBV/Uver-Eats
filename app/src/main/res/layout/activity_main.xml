@@ -28,7 +28,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="UVer Eats"
+                android:text="@string/app_name"
                 android:textColor="#FFFFFF"
                 android:textSize="19sp"
                 android:textStyle="bold" />
@@ -36,7 +36,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Campus UV"
+                android:text="@string/campus_subtitulo"
                 android:textColor="#CBD5E1"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -49,7 +49,7 @@
             android:layout_marginEnd="6dp"
             android:minWidth="0dp"
             android:paddingHorizontal="10dp"
-            android:text="Moderar"
+            android:text="@string/btn_moderar"
             android:textAllCaps="false"
             android:textColor="#FDE047"
             android:textSize="12sp"
@@ -64,7 +64,7 @@
             android:layout_height="38dp"
             android:minWidth="0dp"
             android:paddingHorizontal="10dp"
-            android:text="+ Vender"
+            android:text="@string/btn_vender"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="12sp"
@@ -72,19 +72,19 @@
             app:strokeColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCerrarSesion"
+            android:id="@+id/btnOpciones"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:layout_marginStart="6dp"
             android:minWidth="0dp"
             android:paddingHorizontal="10dp"
-            android:text="Salir"
+            android:text="@string/btn_opciones"
             android:textAllCaps="false"
-            android:textColor="#FCA5A5"
+            android:textColor="#E2E8F0"
             android:textSize="12sp"
             app:cornerRadius="20dp"
-            app:strokeColor="#FCA5A5" />
+            app:strokeColor="#CBD5E1" />
     </LinearLayout>
 
     <!-- Botones superiores: Directorio y Mapa -->
@@ -101,12 +101,12 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Directorio" />
+            android:text="@string/tab_directorio" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mapa" />
+            android:text="@string/tab_mapa" />
     </com.google.android.material.tabs.TabLayout>
 
     <!-- Contenedor deslizable -->

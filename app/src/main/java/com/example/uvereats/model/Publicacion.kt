@@ -7,17 +7,23 @@ data class Publicacion(
     val descripcion: String = "",
     val horaApertura: String = "08:00",
     val horaCierre: String = "16:00",
+    val horariosPorDia: Map<String, String> = emptyMap(),
     val modalidadEntrega: String = "ZONA_FIJA",
     val whatsapp: String = "",
+    val fotoPerfilUrl: String = "",
     val fotoPerfilBase64: String = "",
+    val fotoUbicacionUrl: String = "",
     val fotoUbicacionBase64: String = "",
     val productos: List<ProductoItem> = emptyList(),
     val latitud: Double = 19.1652,
     val longitud: Double = -96.1144,
     val activa: Boolean = false,
     val estado: String = "PENDIENTE",
+    val motivoRechazo: String = "",
     val verificado: Boolean = false,
     val anclada: Boolean = false,
+    val editada: Boolean = false,
+    val fechaCreacion: Long = 0L,
     val calificaciones: Map<String, Double> = emptyMap()
 ) {
     fun calcularPromedioEstrellas(): Double {

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import com.example.uvereats.databinding.ItemMiPublicacionBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.HorarioUtils
 import com.google.firebase.firestore.FirebaseFirestore
 
 class MisPublicacionesAdapter(
@@ -34,15 +35,15 @@ class MisPublicacionesAdapter(
         val context = b.root.context
 
         b.tvMiNombre.text = pub.nombreTienda
-        b.tvMiPrecio.text = "${pub.productos.size} productos • ${pub.horaApertura} - ${pub.horaCierre}"
+        b.tvMiPrecio.text = "${pub.productos.size} productos • ${HorarioUtils.textoHorario(pub)}"
         b.tvMiDescripcion.text = pub.descripcion.ifEmpty { "Sin descripción" }
 
         when (pub.estado) {
             "APROBADA" -> {
                 b.layoutControlVisibilidad.visibility = View.VISIBLE
+                b.tvMiMotivoRechazo.visibility = View.GONE
                 actualizarBadgeAprobada(b, pub.activa)
 
-                // Limpiar listener previo antes de asignar estado para evitar disparos al reciclar vista
                 b.switchActivaPublicacion.setOnCheckedChangeListener(null)
                 b.switchActivaPublicacion.isChecked = pub.activa
                 b.switchActivaPublicacion.text = if (pub.activa) {
@@ -84,9 +85,16 @@ class MisPublicacionesAdapter(
                 b.tvMiEstado.text = "Rechazada"
                 b.tvMiEstado.setBackgroundColor(Color.parseColor("#FEE2E2"))
                 b.tvMiEstado.setTextColor(Color.parseColor("#991B1B"))
+
+                val motivo = pub.motivoRechazo.ifBlank {
+                    "No cumple con los requisitos de publicación. Edita los datos y vuelve a enviarla."
+                }
+                b.tvMiMotivoRechazo.visibility = View.VISIBLE
+                b.tvMiMotivoRechazo.text = "Motivo de rechazo: $motivo"
             }
             else -> {
                 b.layoutControlVisibilidad.visibility = View.GONE
+                b.tvMiMotivoRechazo.visibility = View.GONE
                 b.switchActivaPublicacion.setOnCheckedChangeListener(null)
                 b.tvMiEstado.text = "En revisión"
                 b.tvMiEstado.setBackgroundColor(Color.parseColor("#FEF3C7"))

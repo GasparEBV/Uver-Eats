@@ -55,25 +55,27 @@
                     android:id="@+id/etPassword"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:layout_marginBottom="12dp"
-                    android:hint="Contraseña (mín. 6 caracteres)"
+                    android:layout_marginBottom="6dp"
+                    android:hint="Contraseña"
                     android:inputType="textPassword" />
 
                 <TextView
-                    android:layout_width="match_parent"
+                    android:id="@+id/tvOlvidePassword"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="end"
                     android:layout_marginBottom="18dp"
-                    android:background="#EFF6FF"
-                    android:padding="10dp"
-                    android:text="Al registrarte enviaremos un enlace de verificación a tu correo institucional (z[matrícula]@estudiantes.uv.mx)."
-                    android:textColor="#1E3A8A"
-                    android:textSize="12sp" />
+                    android:paddingVertical="4dp"
+                    android:text="Olvidé mi contraseña"
+                    android:textColor="#153E75"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnIniciarSesion"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="10dp"
                     android:backgroundTint="#153E75"
                     android:text="Iniciar sesión"
                     android:textAllCaps="false"
@@ -84,7 +86,7 @@
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:text="Registrar matrícula"
+                    android:text="Regístrate"
                     android:textAllCaps="false"
                     android:textColor="#153E75"
                     app:cornerRadius="12dp"

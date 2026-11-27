@@ -11,7 +11,6 @@ import com.example.uvereats.databinding.ItemPublicacionModeradorBinding
 import com.example.uvereats.model.Publicacion
 import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
-import com.example.uvereats.utils.ImageZoomDialog
 import java.util.Locale
 
 class ModeradorAdapter(
@@ -41,28 +40,42 @@ class ModeradorAdapter(
         val b = holder.binding
         val context = b.root.context
 
-        b.tvItemNombre.text = pub.nombreTienda
-        b.tvItemAncladaBadge.visibility = if (pub.anclada) View.VISIBLE else View.GONE
-        b.tvItemVerificadoBadge.visibility = if (pub.verificado) View.VISIBLE else View.GONE
-        b.tvItemHorarioModalidad.text = "${pub.horaApertura} - ${pub.horaCierre} • ${HorarioUtils.textoModalidad(pub.modalidadEntrega)}"
-        b.tvItemDescripcion.text = pub.descripcion.ifEmpty { "Sin descripción" }
-        b.tvItemWhatsapp.text = "WhatsApp: ${pub.whatsapp}"
-        b.tvItemCoordenadas.text = "GPS: ${pub.latitud}, ${pub.longitud}"
-
-        val bmpPerfil = ImageUtils.base64ToBitmap(pub.fotoPerfilBase64)
-        if (bmpPerfil != null) {
-            b.ivItemPerfil.setImageBitmap(bmpPerfil)
-            b.ivItemPerfil.setOnClickListener { ImageZoomDialog.mostrar(context, bmpPerfil) }
+        b.tvItemNombre.text = if (pub.editada) {
+            "${pub.nombreTienda} (Editada)"
         } else {
-            b.ivItemPerfil.setImageResource(android.R.drawable.ic_menu_myplaces)
-            b.ivItemPerfil.setOnClickListener(null)
+            pub.nombreTienda
         }
 
-        val bmpUbicacion = ImageUtils.base64ToBitmap(pub.fotoUbicacionBase64)
-        if (bmpUbicacion != null) {
+        b.tvItemAncladaBadge.visibility = if (pub.anclada) View.VISIBLE else View.GONE
+        b.tvItemVerificadoBadge.visibility = if (pub.verificado) View.VISIBLE else View.GONE
+        b.tvItemHorarioModalidad.text =
+            "${HorarioUtils.textoHorario(pub)} • ${HorarioUtils.textoModalidad(pub.modalidadEntrega)}"
+        b.tvItemDescripcion.text = pub.descripcion.ifEmpty { "Sin descripción" }
+        b.tvItemWhatsapp.text = if (pub.whatsapp.isNotBlank()) {
+            "WhatsApp: ${pub.whatsapp}"
+        } else {
+            "WhatsApp: No proporcionado"
+        }
+        b.tvItemCoordenadas.text = "GPS: ${pub.latitud}, ${pub.longitud}"
+
+        ImageUtils.cargarImagen(
+            imageView = b.ivItemPerfil,
+            url = pub.fotoPerfilUrl,
+            base64Fallback = pub.fotoPerfilBase64,
+            placeholderRes = android.R.drawable.ic_menu_myplaces,
+            habilitarZoom = true
+        )
+
+        val tieneFotoUbicacion = pub.fotoUbicacionUrl.isNotBlank() || pub.fotoUbicacionBase64.isNotBlank()
+        if (tieneFotoUbicacion) {
             b.ivItemUbicacion.visibility = View.VISIBLE
-            b.ivItemUbicacion.setImageBitmap(bmpUbicacion)
-            b.ivItemUbicacion.setOnClickListener { ImageZoomDialog.mostrar(context, bmpUbicacion) }
+            ImageUtils.cargarImagen(
+                imageView = b.ivItemUbicacion,
+                url = pub.fotoUbicacionUrl,
+                base64Fallback = pub.fotoUbicacionBase64,
+                placeholderRes = android.R.drawable.ic_menu_mapmode,
+                habilitarZoom = true
+            )
         } else {
             b.ivItemUbicacion.visibility = View.GONE
         }
@@ -71,6 +84,7 @@ class ModeradorAdapter(
         val inflater = LayoutInflater.from(context)
         for (prod in pub.productos) {
             val prodB = ItemProductoPublicoBinding.inflate(inflater, b.contenedorProductosMod, false)
+            prodB.btnProdPubWhatsapp.visibility = View.GONE
             prodB.tvProdPubNombre.text = prod.nombre
             prodB.tvProdPubCategoria.text = prod.categoria.ifEmpty { "Comida" }
             prodB.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
@@ -87,18 +101,20 @@ class ModeradorAdapter(
             }
 
             prodB.tvProdPubDetalles.text = prod.detalles.ifEmpty { "Sin detalles adicionales" }
-            val bmpProd = ImageUtils.base64ToBitmap(prod.imagenBase64)
-            if (bmpProd != null) {
-                prodB.ivProdPubImagen.setImageBitmap(bmpProd)
-                prodB.ivProdPubImagen.setOnClickListener { ImageZoomDialog.mostrar(context, bmpProd) }
-            }
+            ImageUtils.cargarImagen(
+                imageView = prodB.ivProdPubImagen,
+                url = prod.imagenUrl,
+                base64Fallback = prod.imagenBase64,
+                placeholderRes = android.R.drawable.ic_menu_gallery,
+                habilitarZoom = true
+            )
             b.contenedorProductosMod.addView(prodB.root)
         }
 
         b.btnVerificarVendedor.text = if (pub.verificado) {
             "Quitar verificación"
         } else {
-            "✓ Verificar vendedor"
+            "Verificar vendedor"
         }
         b.btnVerificarVendedor.setOnClickListener { onAlternarVerificado(pub) }
 
@@ -107,7 +123,7 @@ class ModeradorAdapter(
             b.btnAnclarPublicacion.text = if (pub.anclada) {
                 "Desanclar publicación"
             } else {
-                "📌 Anclar arriba del directorio"
+                "Anclar arriba del directorio"
             }
             b.btnAnclarPublicacion.setOnClickListener { onAlternarAnclado(pub) }
 
