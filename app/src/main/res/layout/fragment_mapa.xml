@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootMapa"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -83,6 +84,136 @@
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="22dp"
+                    android:background="@color/borde_sutil" />
+
+                <TextView
+                    android:id="@+id/btnToggleFiltrosMapa"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="4dp"
+                    android:text="Filtros ▼"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Panel colapsable vertical de filtros compartidos -->
+            <LinearLayout
+                android:id="@+id/contenedorFiltrosMapa"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="2dp"
+                    android:text="Categoría"
+                    android:textColor="@color/texto_hint"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupCategoriasMapa"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="2dp"
+                    app:selectionRequired="true"
+                    app:singleLine="false"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaTodas"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:tag="Todas"
+                        android:text="@string/cat_todas" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaComida"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Comida"
+                        android:text="@string/cat_comida" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaBebida"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Bebida"
+                        android:text="@string/cat_bebida" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaElectronica"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Electrónica"
+                        android:text="@string/cat_electronica" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaServicios"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Servicios"
+                        android:text="@string/cat_servicios" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMapaOtros"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:tag="Otros"
+                        android:text="@string/cat_otros" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="2dp"
+                    android:text="Facultad o zona"
+                    android:textColor="@color/texto_hint"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupFacultadesMapa"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="2dp"
+                    app:selectionRequired="true"
+                    app:singleLine="false"
+                    app:singleSelection="true" />
+
+                <EditText
+                    android:id="@+id/etPrecioMaximoMapa"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@color/bg_tarjeta"
+                    android:hint="@string/hint_precio_max"
+                    android:inputType="numberDecimal"
+                    android:paddingHorizontal="10dp"
+                    android:textColor="@color/texto_principal"
+                    android:textColorHint="@color/texto_hint"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <TextView
@@ -118,7 +249,7 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
-    <!-- Controles flotantes de zoom arriba de la tarjeta inferior -->
+    <!-- Controles flotantes de zoom -->
     <LinearLayout
         android:id="@+id/contenedorZoomMapa"
         android:layout_width="wrap_content"
@@ -128,8 +259,7 @@
         android:elevation="6dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@id/cardDetalleMapa"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_goneMarginBottom="20dp">
+        app:layout_constraintEnd_toEndOf="parent">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnZoomInMapa"
@@ -171,6 +301,7 @@
             app:strokeWidth="1dp" />
     </LinearLayout>
 
+    <!-- Tarjeta inferior siempre visible -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardDetalleMapa"
         android:layout_width="match_parent"
@@ -187,7 +318,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -196,6 +328,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvMapaInstruccion"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -211,15 +344,18 @@
                     android:text="✕"
                     android:textColor="@color/texto_hint"
                     android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/layoutContenidoVendedorMapa"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/ivMapaPerfil"

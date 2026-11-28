@@ -25,8 +25,12 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
 
     private val viewModel: PublicacionesViewModel by activityViewModels()
     private lateinit var adapter: DirectorioAdapter
-    private var ignorarCambioTexto = false
     private var filtrosExpandidos = false
+
+    private var ignorarCambioTexto = false
+    private var ignorarCambioPrecio = false
+    private var ignorarCambioCategoria = false
+    private var ignorarCambioZona = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -59,12 +63,14 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         }
 
         binding.etPrecioMaximo.addTextChangedListener { editable ->
+            if (ignorarCambioPrecio) return@addTextChangedListener
             val precioMax = editable?.toString()?.trim()?.toDoubleOrNull()
             viewModel.actualizarPrecioMaximo(precioMax)
             actualizarEstadoBotonFiltros()
         }
 
         binding.chipGroupCategorias.setOnCheckedStateChangeListener { group, checkedIds ->
+            if (ignorarCambioCategoria) return@setOnCheckedStateChangeListener
             val idSeleccionado = checkedIds.firstOrNull()
             val categoria = if (idSeleccionado != null) {
                 group.findViewById<Chip>(idSeleccionado)?.tag?.toString()
@@ -78,7 +84,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         }
 
         actualizarEstadoBotonFiltros()
-        observarPublicaciones()
+        observarPublicacionesYFiltros()
     }
 
     private fun configurarMinimizadorFiltros() {
@@ -94,7 +100,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
     private fun actualizarEstadoBotonFiltros() {
         val categoriaActiva = viewModel.categoriaActiva.value ?: "Todas"
         val zonaActiva = viewModel.zonaActiva.value ?: "Todas"
-        val tienePrecioMax = binding.etPrecioMaximo.text?.toString()?.trim()?.toDoubleOrNull() != null
+        val tienePrecioMax = viewModel.precioMaximo.value != null
 
         var filtrosActivos = 0
         if (!categoriaActiva.equals("Todas", ignoreCase = true)) filtrosActivos++
@@ -137,6 +143,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         }
 
         group.setOnCheckedStateChangeListener { chipGroup, checkedIds ->
+            if (ignorarCambioZona) return@setOnCheckedStateChangeListener
             val idSeleccionado = checkedIds.firstOrNull()
             val zonaId = if (idSeleccionado != null) {
                 chipGroup.findViewById<Chip>(idSeleccionado)?.tag?.toString() ?: "Todas"
@@ -182,7 +189,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         }
     }
 
-    private fun observarPublicaciones() {
+    private fun observarPublicacionesYFiltros() {
         viewModel.publicaciones.observe(viewLifecycleOwner) { ordenadas ->
             adapter.actualizarLista(ordenadas)
             val abiertasAhora = ordenadas.count { HorarioUtils.estaAbierto(it) }
@@ -204,6 +211,52 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
                 binding.etBuscarVendedor.setSelection(textoVm.length)
                 ignorarCambioTexto = false
             }
+        }
+
+        viewModel.categoriaActiva.observe(viewLifecycleOwner) { catVm ->
+            val group = binding.chipGroupCategorias
+            for (i in 0 until group.childCount) {
+                val chip = group.getChildAt(i) as? Chip ?: continue
+                if (chip.tag?.toString().equals(catVm, ignoreCase = true) && !chip.isChecked) {
+                    ignorarCambioCategoria = true
+                    chip.isChecked = true
+                    ignorarCambioCategoria = false
+                    break
+                }
+            }
+            actualizarEstadoBotonFiltros()
+        }
+
+        viewModel.zonaActiva.observe(viewLifecycleOwner) { zonaVm ->
+            val group = binding.chipGroupFacultades
+            for (i in 0 until group.childCount) {
+                val chip = group.getChildAt(i) as? Chip ?: continue
+                if (chip.tag?.toString().equals(zonaVm, ignoreCase = true) && !chip.isChecked) {
+                    ignorarCambioZona = true
+                    chip.isChecked = true
+                    ignorarCambioZona = false
+                    break
+                }
+            }
+            actualizarEstadoBotonFiltros()
+        }
+
+        viewModel.precioMaximo.observe(viewLifecycleOwner) { precioVm ->
+            val actual = binding.etPrecioMaximo.text?.toString()?.trim()?.toDoubleOrNull()
+            if (actual != precioVm) {
+                ignorarCambioPrecio = true
+                val textoNuevo = if (precioVm == null) {
+                    ""
+                } else if (precioVm % 1.0 == 0.0) {
+                    precioVm.toInt().toString()
+                } else {
+                    precioVm.toString()
+                }
+                binding.etPrecioMaximo.setText(textoNuevo)
+                binding.etPrecioMaximo.setSelection(textoNuevo.length)
+                ignorarCambioPrecio = false
+            }
+            actualizarEstadoBotonFiltros()
         }
 
         viewModel.cargando.observe(viewLifecycleOwner) { cargando ->

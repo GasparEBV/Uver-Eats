@@ -42,6 +42,8 @@ class PublicacionesViewModel : ViewModel() {
     val zonaActiva: LiveData<String> = _zonaActiva
 
     private val _precioMaximo = MutableLiveData<Double?>(null)
+    val precioMaximo: LiveData<Double?> = _precioMaximo
+
     private val _ordenActual = MutableLiveData(CriterioOrden.RECIENTES)
 
     private val _cargando = MutableLiveData(false)

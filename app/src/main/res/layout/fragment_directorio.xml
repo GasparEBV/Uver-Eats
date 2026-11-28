@@ -58,7 +58,7 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Contenedor colapsable de filtros -->
+    <!-- Contenedor colapsable vertical de filtros -->
     <LinearLayout
         android:id="@+id/contenedorFiltrosDirectorio"
         android:layout_width="match_parent"
@@ -66,89 +66,100 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <HorizontalScrollView
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:text="Categoría"
+            android:textColor="@color/texto_hint"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupCategorias"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none">
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="2dp"
+            app:selectionRequired="true"
+            app:singleLine="false"
+            app:singleSelection="true">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupCategorias"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipTodas"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:checked="true"
+                android:tag="Todas"
+                android:text="@string/cat_todas" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTodas"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:tag="Todas"
-                    android:text="@string/cat_todas" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipComida"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="Comida"
+                android:text="@string/cat_comida" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipComida"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:tag="Comida"
-                    android:text="@string/cat_comida" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipBebida"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="Bebida"
+                android:text="@string/cat_bebida" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBebida"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:tag="Bebida"
-                    android:text="@string/cat_bebida" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipElectronica"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="Electrónica"
+                android:text="@string/cat_electronica" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipElectronica"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:tag="Electrónica"
-                    android:text="@string/cat_electronica" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipServicios"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="Servicios"
+                android:text="@string/cat_servicios" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipServicios"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:tag="Servicios"
-                    android:text="@string/cat_servicios" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipOtros"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="Otros"
+                android:text="@string/cat_otros" />
+        </com.google.android.material.chip.ChipGroup>
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipOtros"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:tag="Otros"
-                    android:text="@string/cat_otros" />
-            </com.google.android.material.chip.ChipGroup>
-        </HorizontalScrollView>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="2dp"
+            android:text="Facultad o zona"
+            android:textColor="@color/texto_hint"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
-        <HorizontalScrollView
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupFacultades"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:scrollbars="none">
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupFacultades"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:selectionRequired="true"
-                app:singleLine="true"
-                app:singleSelection="true" />
-        </HorizontalScrollView>
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="2dp"
+            app:selectionRequired="true"
+            app:singleLine="false"
+            app:singleSelection="true" />
 
         <!-- Fila compacta: Precio máximo + Ordenamiento -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:layout_marginBottom="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">

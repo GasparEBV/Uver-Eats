@@ -18,6 +18,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.PopupMenu
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,6 +33,7 @@ import com.example.uvereats.ui.home.MapaFragment
 import com.example.uvereats.ui.home.PublicacionesViewModel
 import com.example.uvereats.ui.moderador.ModeradorActivity
 import com.example.uvereats.ui.pos.PublicarProductoActivity
+import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -41,7 +43,15 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        private const val PREFS_UI = "uvereats_ui_prefs"
+        private const val KEY_MODO_NAVEGACION = "modo_navegacion"
+        const val NAV_INFERIOR = "INFERIOR"
+        const val NAV_SUPERIOR = "SUPERIOR"
+    }
+
     private lateinit var binding: ActivityMainBinding
+    private lateinit var headerView: View
 
     private lateinit var publicacionesViewModel: PublicacionesViewModel
     private val refrescarAlVolverLauncher = registerForActivityResult(
@@ -50,6 +60,7 @@ class MainActivity : AppCompatActivity() {
         publicacionesViewModel.cargarPublicaciones()
     }
     var publicacionPendienteMapa: Publicacion? = null
+    var publicacionPendienteDirectorioId: String? = null
 
     private var rolUsuarioActual = "ESTUDIANTE"
     private var usuarioListener: ListenerRegistration? = null
@@ -71,13 +82,16 @@ class MainActivity : AppCompatActivity() {
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
-        val header = (binding.main as? ViewGroup)?.getChildAt(0) ?: binding.main
-        val headerTopInicial = header.paddingTop
+        headerView = (binding.main as? ViewGroup)?.getChildAt(0) ?: binding.main
+        if (headerView.id == View.NO_ID) {
+            headerView.id = View.generateViewId()
+        }
+        val headerTopInicial = headerView.paddingTop
         val rootBottomInicial = binding.main.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            header.updatePadding(top = headerTopInicial + systemBars.top)
+            headerView.updatePadding(top = headerTopInicial + systemBars.top)
             v.updatePadding(
                 left = systemBars.left,
                 right = systemBars.right,
@@ -119,16 +133,98 @@ class MainActivity : AppCompatActivity() {
             }
         }.attach()
 
+        aplicarModoNavegacion(obtenerModoNavegacion())
+
         escucharEstadoCuentaYAvisoGlobal()
+    }
+
+    private fun obtenerModoNavegacion(): String {
+        val prefs = getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_MODO_NAVEGACION, NAV_INFERIOR) ?: NAV_INFERIOR
+    }
+
+    private fun aplicarModoNavegacion(modo: String) {
+        val usarInferior = modo == NAV_INFERIOR
+        val rootContainer = binding.main as? ViewGroup
+
+        when (rootContainer) {
+            is LinearLayout -> {
+                if (usarInferior) {
+                    if (rootContainer.indexOfChild(binding.tabLayout) != rootContainer.childCount - 1) {
+                        rootContainer.removeView(binding.tabLayout)
+                        rootContainer.addView(binding.tabLayout)
+                    }
+                } else {
+                    if (rootContainer.indexOfChild(binding.tabLayout) != 1) {
+                        rootContainer.removeView(binding.tabLayout)
+                        rootContainer.addView(binding.tabLayout, 1)
+                    }
+                }
+            }
+            is ConstraintLayout -> {
+                val tabParams = binding.tabLayout.layoutParams as? ConstraintLayout.LayoutParams
+                val vpParams = binding.viewPager.layoutParams as? ConstraintLayout.LayoutParams
+                if (tabParams != null && vpParams != null) {
+                    if (usarInferior) {
+                        tabParams.topToBottom = ConstraintLayout.LayoutParams.UNSET
+                        tabParams.topToTop = ConstraintLayout.LayoutParams.UNSET
+                        tabParams.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+
+                        vpParams.topToBottom = headerView.id
+                        vpParams.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+                        vpParams.bottomToTop = binding.tabLayout.id
+                    } else {
+                        tabParams.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+                        tabParams.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+                        tabParams.topToBottom = headerView.id
+
+                        vpParams.topToBottom = binding.tabLayout.id
+                        vpParams.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+                        vpParams.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                    }
+                    binding.tabLayout.layoutParams = tabParams
+                    binding.viewPager.layoutParams = vpParams
+                }
+            }
+        }
+
+        binding.tabLayout.setSelectedTabIndicatorGravity(
+            if (usarInferior) TabLayout.INDICATOR_GRAVITY_TOP else TabLayout.INDICATOR_GRAVITY_BOTTOM
+        )
+        binding.tabLayout.elevation = if (usarInferior) 8f else 0f
+        binding.viewPager.isUserInputEnabled = !usarInferior
+    }
+
+    private fun mostrarSelectorNavegacion() {
+        val opciones = arrayOf(
+            "Inferior (barra abajo, sin deslizar)",
+            "Superior (pestañas arriba, deslizable)"
+        )
+        val indiceActual = if (obtenerModoNavegacion() == NAV_SUPERIOR) 1 else 0
+
+        AlertDialog.Builder(this)
+            .setTitle("Posición de navegación")
+            .setSingleChoiceItems(opciones, indiceActual) { dialog, which ->
+                val nuevoModo = if (which == 1) NAV_SUPERIOR else NAV_INFERIOR
+                getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_MODO_NAVEGACION, nuevoModo)
+                    .apply()
+                aplicarModoNavegacion(nuevoModo)
+                dialog.dismiss()
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
     }
 
     private fun mostrarMenuOpciones(anchor: View) {
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 0, 0, getString(R.string.menu_tema))
-        popup.menu.add(0, 1, 1, getString(R.string.menu_idioma))
-        popup.menu.add(0, 2, 2, getString(R.string.menu_reportar_bug))
-        popup.menu.add(0, 3, 3, getString(R.string.menu_acerca_de))
-        popup.menu.add(0, 4, 4, getString(R.string.menu_cerrar_sesion))
+        popup.menu.add(0, 1, 1, "Navegación")
+        popup.menu.add(0, 2, 2, getString(R.string.menu_idioma))
+        popup.menu.add(0, 3, 3, getString(R.string.menu_reportar_bug))
+        popup.menu.add(0, 4, 4, getString(R.string.menu_acerca_de))
+        popup.menu.add(0, 5, 5, getString(R.string.menu_cerrar_sesion))
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -137,18 +233,22 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 1 -> {
-                    mostrarSelectorIdioma()
+                    mostrarSelectorNavegacion()
                     true
                 }
                 2 -> {
-                    mostrarDialogoReportarBug()
+                    mostrarSelectorIdioma()
                     true
                 }
                 3 -> {
-                    mostrarDialogoAboutUs()
+                    mostrarDialogoReportarBug()
                     true
                 }
                 4 -> {
+                    mostrarDialogoAboutUs()
+                    true
+                }
+                5 -> {
                     cerrarSesion()
                     true
                 }
@@ -392,8 +492,6 @@ class MainActivity : AppCompatActivity() {
             mapaFragment.enfocarVendedor(pub)
         }
     }
-
-    var publicacionPendienteDirectorioId: String? = null
 
     fun irADirectorioConVendedor(pub: Publicacion) {
         publicacionPendienteDirectorioId = pub.id
