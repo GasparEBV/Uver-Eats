@@ -100,9 +100,35 @@
             android:id="@+id/tvItemCoordenadas"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="GPS: 19.1652, -96.1144"
+            android:layout_marginTop="2dp"
+            android:text="GPS: 19.1656, -96.1145"
             android:textColor="@color/texto_hint"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvItemEstadoZona"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Verificando ubicación en campus..."
+            android:textColor="@color/texto_verificado"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVerUbicacionMapa"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="6dp"
+            android:text="Ver ubicación en el mapa"
+            android:textAllCaps="false"
+            android:textColor="@color/texto_marca"
+            android:textSize="12sp"
+            app:cornerRadius="10dp"
+            app:icon="@android:drawable/ic_dialog_map"
+            app:iconTint="@color/texto_marca"
+            app:strokeColor="@color/borde_marca" />
 
         <ImageView
             android:id="@+id/ivItemUbicacion"
@@ -159,7 +185,7 @@
             app:strokeColor="@color/texto_anclado"
             app:strokeWidth="1.5dp" />
 
-        <!-- Botones de aprobar / rechazar / eliminar (simétricos con los superiores) -->
+        <!-- Botones de aprobar / rechazar / eliminar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

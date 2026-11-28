@@ -10,7 +10,6 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
-import androidx.appcompat.widget.PopupMenu
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,8 +51,10 @@ class MainActivity : AppCompatActivity() {
     }
     var publicacionPendienteMapa: Publicacion? = null
 
+    private var rolUsuarioActual = "ESTUDIANTE"
     private var usuarioListener: ListenerRegistration? = null
     private var avisoListener: ListenerRegistration? = null
+    private var mantenimientoListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.example.uvereats.utils.ThemeHelper.aplicarTemaGuardado(this)
@@ -84,7 +86,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val rolUsuario = intent.getStringExtra("ROL_USUARIO") ?: "ESTUDIANTE"
+        rolUsuarioActual = intent.getStringExtra("ROL_USUARIO") ?: "ESTUDIANTE"
 
         binding.btnQuieroVender.visibility = View.VISIBLE
         binding.btnQuieroVender.setOnClickListener {
@@ -93,7 +95,7 @@ class MainActivity : AppCompatActivity() {
 
         publicacionesViewModel = ViewModelProvider(this)[PublicacionesViewModel::class.java]
 
-        if (rolUsuario == "MODERADOR") {
+        if (rolUsuarioActual == "MODERADOR") {
             binding.btnModerar.visibility = View.VISIBLE
             binding.btnModerar.setOnClickListener {
                 refrescarAlVolverLauncher.launch(Intent(this, ModeradorActivity::class.java))
@@ -267,7 +269,7 @@ class MainActivity : AppCompatActivity() {
                     "matricula" to matricula,
                     "categoria" to (spinnerCategoria.selectedItem?.toString() ?: "Otro error"),
                     "descripcion" to descripcion,
-                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android${Build.VERSION.RELEASE})",
+                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
                     "fecha" to System.currentTimeMillis(),
                     "resuelto" to false
                 )
@@ -305,6 +307,20 @@ class MainActivity : AppCompatActivity() {
         usuarioListener = db.collection("usuarios").document(uid)
             .addSnapshotListener { doc, _ ->
                 if (doc != null && doc.getBoolean("baneado") == true) {
+                    val baneadoHasta = doc.getLong("baneadoHasta") ?: 0L
+                    val ahora = System.currentTimeMillis()
+
+                    if (baneadoHasta > 0L && ahora >= baneadoHasta) {
+                        doc.reference.update(
+                            mapOf(
+                                "baneado" to false,
+                                "baneadoHasta" to 0L,
+                                "motivoBaneo" to ""
+                            )
+                        )
+                        return@addSnapshotListener
+                    }
+
                     FirebaseAuth.getInstance().signOut()
                     Toast.makeText(this, getString(R.string.cuenta_suspendida_vivo), Toast.LENGTH_LONG).show()
                     val intent = Intent(this, LoginActivity::class.java).apply {
@@ -314,6 +330,23 @@ class MainActivity : AppCompatActivity() {
                     finish()
                 }
             }
+
+        if (rolUsuarioActual != "MODERADOR") {
+            mantenimientoListener = db.collection("configuracion").document("estado_app")
+                .addSnapshotListener { doc, _ ->
+                    if (doc != null && doc.getBoolean("mantenimiento") == true) {
+                        val msg = doc.getString("mensaje")?.takeIf { it.isNotBlank() }
+                            ?: "UVer Eats entró en modo mantenimiento. Intenta más tarde."
+                        FirebaseAuth.getInstance().signOut()
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                        val intent = Intent(this, LoginActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+                        startActivity(intent)
+                        finish()
+                    }
+                }
+        }
 
         avisoListener = db.collection("configuracion").document("aviso_global")
             .addSnapshotListener { doc, _ ->
@@ -344,6 +377,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         usuarioListener?.remove()
         avisoListener?.remove()
+        mantenimientoListener?.remove()
     }
 
     fun irAMapaConVendedor(pub: Publicacion) {
@@ -356,6 +390,21 @@ class MainActivity : AppCompatActivity() {
 
         if (mapaFragment != null && mapaFragment.isAdded) {
             mapaFragment.enfocarVendedor(pub)
+        }
+    }
+
+    var publicacionPendienteDirectorioId: String? = null
+
+    fun irADirectorioConVendedor(pub: Publicacion) {
+        publicacionPendienteDirectorioId = pub.id
+        binding.viewPager.setCurrentItem(0, true)
+
+        val directorioFragment = supportFragmentManager.fragments
+            .filterIsInstance<com.example.uvereats.ui.home.DirectorioFragment>()
+            .firstOrNull()
+
+        if (directorioFragment != null && directorioFragment.isAdded) {
+            directorioFragment.enfocarPublicacion(pub.id)
         }
     }
 

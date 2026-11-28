@@ -70,7 +70,7 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
 
                 val mias = snapshots?.toObjects(Publicacion::class.java) ?: emptyList()
                 adapter.actualizarLista(mias)
-                binding.tvTituloMisPosts.text = "Mis publicaciones (${mias.size})"
+                binding.tvTituloMisPosts.text = getString(R.string.mis_posts_titulo, mias.size)
                 binding.tvSinMisPosts.visibility = if (mias.isEmpty()) View.VISIBLE else View.GONE
             }
     }
@@ -85,15 +85,15 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
         }
 
         val etActual = EditText(requireContext()).apply {
-            hint = "Contraseña actual"
+            hint = getString(R.string.pass_actual_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val etNueva = EditText(requireContext()).apply {
-            hint = "Nueva contraseña (mín. 6 caracteres)"
+            hint = getString(R.string.pass_nueva_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val etConfirmar = EditText(requireContext()).apply {
-            hint = "Repite la nueva contraseña"
+            hint = getString(R.string.pass_confirmar_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
 
@@ -102,19 +102,19 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
         contenedor.addView(etConfirmar)
 
         AlertDialog.Builder(requireContext())
-            .setTitle("Cambiar contraseña")
+            .setTitle(getString(R.string.pass_cambiar_titulo))
             .setView(contenedor)
-            .setPositiveButton("Actualizar") { _, _ ->
+            .setPositiveButton(getString(R.string.btn_actualizar)) { _, _ ->
                 val actual = etActual.text.toString().trim()
                 val nueva = etNueva.text.toString().trim()
                 val confirmar = etConfirmar.text.toString().trim()
 
                 if (actual.isEmpty() || nueva.length < 6) {
-                    Toast.makeText(requireContext(), "La nueva contraseña debe tener al menos 6 caracteres", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(R.string.pass_error_corta), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 if (nueva != confirmar) {
-                    Toast.makeText(requireContext(), "Las contraseñas nuevas no coinciden", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(R.string.pass_error_no_coinciden), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -123,17 +123,21 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
                     .addOnSuccessListener {
                         user.updatePassword(nueva)
                             .addOnSuccessListener {
-                                Toast.makeText(requireContext(), "Contraseña actualizada correctamente", Toast.LENGTH_LONG).show()
+                                Toast.makeText(requireContext(), getString(R.string.pass_actualizada_ok), Toast.LENGTH_LONG).show()
                             }
                             .addOnFailureListener { e ->
-                                Toast.makeText(requireContext(), "Error al actualizar: ${e.message}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(
+                                    requireContext(),
+                                    getString(R.string.pass_error_actualizar, e.message ?: "Error"),
+                                    Toast.LENGTH_LONG
+                                ).show()
                             }
                     }
                     .addOnFailureListener {
-                        Toast.makeText(requireContext(), "La contraseña actual es incorrecta", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), getString(R.string.pass_actual_incorrecta), Toast.LENGTH_SHORT).show()
                     }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -146,22 +150,19 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
             setPadding(56, 20, 56, 8)
         }
         val etPass = EditText(requireContext()).apply {
-            hint = "Confirma tu contraseña actual"
+            hint = getString(R.string.cuenta_confirmar_pass_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         contenedor.addView(etPass)
 
         AlertDialog.Builder(requireContext())
-            .setTitle("Eliminar cuenta permanentemente")
-            .setMessage(
-                "Esta acción borrará permanentemente tu perfil, todas tus publicaciones y tu acceso a UVer Eats.\n\n" +
-                        "Ingresa tu contraseña para confirmar:"
-            )
+            .setTitle(getString(R.string.cuenta_eliminar_titulo))
+            .setMessage(getString(R.string.cuenta_eliminar_msg))
             .setView(contenedor)
-            .setPositiveButton("Eliminar todo") { _, _ ->
+            .setPositiveButton(getString(R.string.btn_eliminar_todo)) { _, _ ->
                 val pass = etPass.text.toString().trim()
                 if (pass.isEmpty()) {
-                    Toast.makeText(requireContext(), "Debes ingresar tu contraseña", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(R.string.cuenta_ingresa_pass), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val credencial = EmailAuthProvider.getCredential(email, pass)
@@ -172,10 +173,10 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
                     }
                     .addOnFailureListener {
                         binding.btnEliminarCuenta.isEnabled = true
-                        Toast.makeText(requireContext(), "Contraseña incorrecta", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), getString(R.string.pass_actual_incorrecta), Toast.LENGTH_SHORT).show()
                     }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -198,7 +199,7 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
                         user.delete()
                             .addOnSuccessListener {
                                 if (!isAdded) return@addOnSuccessListener
-                                Toast.makeText(requireContext(), "Cuenta y datos eliminados correctamente", Toast.LENGTH_LONG).show()
+                                Toast.makeText(requireContext(), getString(R.string.cuenta_eliminada_ok), Toast.LENGTH_LONG).show()
                                 val intent = Intent(requireContext(), LoginActivity::class.java).apply {
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                 }
@@ -209,21 +210,29 @@ class MisPublicacionesFragment : Fragment(R.layout.fragment_mis_publicaciones) {
                                 if (!isAdded) return@addOnFailureListener
                                 binding.btnEliminarCuenta.isEnabled = true
                                 val msg = if (e is FirebaseAuthRecentLoginRequiredException) {
-                                    "Vuelve a iniciar sesión e inténtalo de nuevo."
+                                    getString(R.string.cuenta_reautenticar)
                                 } else {
-                                    e.message ?: "Error al eliminar cuenta"
+                                    e.message ?: getString(R.string.cuenta_error_eliminar)
                                 }
                                 Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                             }
                     }
                     .addOnFailureListener { e ->
                         binding.btnEliminarCuenta.isEnabled = true
-                        Toast.makeText(requireContext(), "Error al borrar datos: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.cuenta_error_borrar_datos, e.message ?: "Error"),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
             }
             .addOnFailureListener { e ->
                 binding.btnEliminarCuenta.isEnabled = true
-                Toast.makeText(requireContext(), "Error de conexión: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.error_conexion, e.message ?: "Error"),
+                    Toast.LENGTH_LONG
+                ).show()
             }
     }
 

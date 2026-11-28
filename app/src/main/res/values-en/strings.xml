@@ -40,4 +40,119 @@
     <string name="tema_sistema">Automatic (System default)</string>
     <string name="tema_claro">Light mode</string>
     <string name="tema_oscuro">Dark mode</string>
+
+    <!-- Zones and Coordinates -->
+    <string name="label_zona_campus">Campus zone (if you do not have a fixed spot):</string>
+    <string name="btn_usar_gps">Use my current GPS location</string>
+    <string name="btn_marcar_mapa">Pick exact spot on map</string>
+    <string name="btn_escribir_coordenadas">Type or paste coordinates</string>
+    <string name="titulo_coordenadas_manuales">Manual coordinates</string>
+    <string name="subtitulo_coordenadas_manuales">Paste latitude and longitude separated by a comma (e.g. from Google Maps):</string>
+    <string name="btn_aplicar">Apply</string>
+    <string name="error_coordenadas_formato">Enter two numbers separated by a comma (e.g. 19.1652, -96.1144).</string>
+    <string name="error_coordenadas_rango">Coordinates are out of valid range.</string>
+
+    <!-- Directory and Cards -->
+    <string name="orden_recientes">Sort: Recent</string>
+    <string name="orden_abiertos">Sort: Open now</string>
+    <string name="orden_az">Sort: A - Z</string>
+    <string name="orden_calificacion">Sort: Top rated</string>
+    <string name="orden_precio_menor">Sort: Lowest price</string>
+    <string name="dir_contador_tiendas">Active stores: %1$d • Open now: %2$d</string>
+    <string name="dir_error_cargar">Error loading directory: %1$s</string>
+    <string name="dir_disponible_campus">Available on campus</string>
+    <string name="sufijo_editada"> • Edited</string>
+    <string name="badge_anclado_verificado">Pinned • Verified Seller%1$s</string>
+    <string name="badge_comunicado_fijado">Pinned Notice • UV Moderation%1$s</string>
+    <string name="badge_verificado_editada">Verified Seller%1$s</string>
+    <string name="badge_pub_editada">Edited post</string>
+    <string name="vendedor_verificado">Verified Seller</string>
+    <string name="estado_abierto">Open</string>
+    <string name="estado_cerrado">Closed</string>
+    <string name="calif_nuevo">New</string>
+    <string name="btn_calificar">Rate</string>
+    <string name="btn_expandir_simple">Expand post</string>
+    <string name="btn_expandir_pub">Expand post (%1$d items)</string>
+    <string name="btn_ocultar_detalles">Hide details</string>
+    <string name="label_punto_venta">Point of sale / reference:</string>
+    <string name="label_productos_disponibles">Available items:</string>
+    <string name="prod_sin_detalles">No additional details</string>
+    <string name="btn_ver_mapa">View on map</string>
+    <string name="btn_reportar">Report</string>
+
+    <!-- Directory Dialogs -->
+    <string name="wa_dialogo_titulo">Which item are you interested in?</string>
+    <string name="wa_consulta_general">General inquiry about the store</string>
+    <string name="calif_dialogo_titulo">Rate %1$s</string>
+    <string name="calif_dialogo_msg">Select from 1 to 5 stars:</string>
+    <string name="btn_enviar">Send</string>
+    <string name="calif_guardada_toast">Rating saved (%1$d of 5)</string>
+    <string name="rep_ya_enviado">You already submitted a report for this post.</string>
+    <string name="rep_dialogo_titulo">Report %1$s</string>
+    <string name="rep_motivo_1">Prohibited or dangerous item</string>
+    <string name="rep_motivo_2">Misleading info or fake prices</string>
+    <string name="rep_motivo_3">Spam or off-campus advertising</string>
+    <string name="rep_motivo_4">Impersonation or harassment</string>
+    <string name="btn_enviar_reporte">Submit report</string>
+    <string name="rep_enviado_ok">Report submitted. A moderator will review this post.</string>
+    <string name="rep_enviado_error">You already reported this post or lack permission.</string>
+
+    <!-- Map -->
+    <string name="zona_campus_gps_off">University Campus • GPS disabled</string>
+    <string name="zona_campus_gps_on">University Campus • GPS Active</string>
+    <string name="mapa_puestos_total">Stalls on map: %1$d</string>
+    <string name="mapa_puestos_categoria">Category: %1$s • Stalls on map: %2$d</string>
+    <string name="mapa_pin_snippet">%1$d items • %2$s - %3$s</string>
+    <string name="mapa_sin_puestos">No stalls match this filter</string>
+    <string name="mapa_sin_puestos_desc">Try changing the category or search text</string>
+
+    <!-- Directory Tab -->
+    <string name="hint_buscar_directorio">Search item, service, or faculty...</string>
+    <string name="cat_todas">All</string>
+    <string name="cat_comida">Food</string>
+    <string name="cat_bebida">Drinks</string>
+    <string name="cat_electronica">Electronics</string>
+    <string name="cat_servicios">Services</string>
+    <string name="cat_otros">Other</string>
+    <string name="hint_precio_max">Max price ($)</string>
+    <string name="dir_cargando">Loading posts...</string>
+    <string name="dir_sin_resultados">No posts match your search.</string>
+
+    <!-- Map Tab -->
+    <string name="hint_buscar_mapa">Search store or item on map...</string>
+    <string name="btn_limpiar">Clear</string>
+    <string name="mapa_mostrando_todos">Showing all active stalls</string>
+    <string name="mapa_toca_pin">Tap a pin on the map to see details</string>
+    <string name="mapa_sin_seleccion">No sellers selected</string>
+    <string name="mapa_selecciona_marcador">Select a marker on campus</string>
+    <string name="btn_contactar_whatsapp">Contact via WhatsApp</string>
+
+    <!-- My Posts & Account Tab -->
+    <string name="mis_posts_titulo">My posts (%1$d)</string>
+    <string name="pass_cambiar_titulo">Change password</string>
+    <string name="pass_actual_hint">Current password</string>
+    <string name="pass_nueva_hint">New password (min. 6 characters)</string>
+    <string name="pass_confirmar_hint">Repeat new password</string>
+    <string name="btn_actualizar">Update</string>
+    <string name="pass_error_corta">New password must be at least 6 characters</string>
+    <string name="pass_error_no_coinciden">New passwords do not match</string>
+    <string name="pass_actualizada_ok">Password updated successfully</string>
+    <string name="pass_error_actualizar">Update error: %1$s</string>
+    <string name="pass_actual_incorrecta">Current password is incorrect</string>
+    <string name="cuenta_eliminar_titulo">Permanently delete account</string>
+    <string name="cuenta_eliminar_msg">This action will permanently delete your profile, all your posts, and your access to UVer Eats.\n\nEnter your password to confirm:</string>
+    <string name="cuenta_confirmar_pass_hint">Confirm your current password</string>
+    <string name="btn_eliminar_todo">Delete everything</string>
+    <string name="cuenta_ingresa_pass">You must enter your password</string>
+    <string name="cuenta_eliminada_ok">Account and data deleted successfully</string>
+    <string name="cuenta_reautenticar">Sign in again and try again.</string>
+    <string name="cuenta_error_eliminar">Error deleting account</string>
+    <string name="cuenta_error_borrar_datos">Error deleting data: %1$s</string>
+    <string name="error_conexion">Connection error: %1$s</string>
+
+    <string name="label_facultades_entrega">Faculties where you deliver:</string>
+    <string name="subtitulo_facultades_entrega">Select one or more faculties (they will appear as delivery zones on the map):</string>
+    <string name="label_centrar_facultad">Quick-center map on a faculty (optional):</string>
+    <string name="error_sin_facultad_entrega">Select at least one faculty where you deliver.</string>
+    <string name="entrega_en_facultades">Delivers at: %1$s</string>
 </resources>

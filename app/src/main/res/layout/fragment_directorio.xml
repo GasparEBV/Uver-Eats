@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootDirectorio"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_pantalla"
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- Barra de búsqueda -->
+    <!-- Barra de búsqueda + Botón minimizador de filtros -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -16,107 +17,163 @@
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp">
 
-        <EditText
-            android:id="@+id/etBuscarVendedor"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="46dp"
-            android:background="@android:color/transparent"
-            android:drawableStart="@android:drawable/ic_menu_search"
-            android:drawablePadding="10dp"
-            android:hint="Buscar producto, servicio o facultad..."
-            android:inputType="text"
-            android:paddingHorizontal="14dp"
-            android:textColor="@color/texto_principal"
-            android:textColorHint="@color/texto_hint"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etBuscarVendedor"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:drawableStart="@android:drawable/ic_menu_search"
+                android:drawablePadding="10dp"
+                android:hint="@string/hint_buscar_directorio"
+                android:inputType="text"
+                android:paddingStart="14dp"
+                android:paddingEnd="8dp"
+                android:singleLine="true"
+                android:textColor="@color/texto_principal"
+                android:textColorHint="@color/texto_hint"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:background="@color/borde_sutil" />
+
+            <TextView
+                android:id="@+id/btnToggleFiltros"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="Filtros ▼"
+                android:textColor="@color/texto_marca"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipGroupCategorias"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipTodas"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Todas" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipComida"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Comida" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipBebida"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Bebida" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipElectronica"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Electrónica" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipServicios"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Servicios" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipOtros"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Otros" />
-        </com.google.android.material.chip.ChipGroup>
-    </HorizontalScrollView>
-
-    <!-- Fila compacta: Precio máximo + Ordenamiento -->
+    <!-- Contenedor colapsable de filtros -->
     <LinearLayout
+        android:id="@+id/contenedorFiltrosDirectorio"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:visibility="gone">
 
-        <EditText
-            android:id="@+id/etPrecioMaximo"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@color/bg_tarjeta"
-            android:hint="Precio máx. ($)"
-            android:inputType="numberDecimal"
-            android:paddingHorizontal="10dp"
-            android:textColor="@color/texto_principal"
-            android:textColorHint="@color/texto_hint"
-            android:textSize="13sp" />
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
 
-        <Spinner
-            android:id="@+id/spinnerOrdenarDirectorio"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1.15"
-            android:background="@color/bg_tarjeta" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupCategorias"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTodas"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:tag="Todas"
+                    android:text="@string/cat_todas" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipComida"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="Comida"
+                    android:text="@string/cat_comida" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBebida"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="Bebida"
+                    android:text="@string/cat_bebida" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipElectronica"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="Electrónica"
+                    android:text="@string/cat_electronica" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipServicios"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="Servicios"
+                    android:text="@string/cat_servicios" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipOtros"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="Otros"
+                    android:text="@string/cat_otros" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupFacultades"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </HorizontalScrollView>
+
+        <!-- Fila compacta: Precio máximo + Ordenamiento -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etPrecioMaximo"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@color/bg_tarjeta"
+                android:hint="@string/hint_precio_max"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="10dp"
+                android:textColor="@color/texto_principal"
+                android:textColorHint="@color/texto_hint"
+                android:textSize="13sp" />
+
+            <Spinner
+                android:id="@+id/spinnerOrdenarDirectorio"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1.15"
+                android:background="@color/bg_tarjeta" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
@@ -124,7 +181,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="Cargando publicaciones..."
+        android:text="@string/dir_cargando"
         android:textColor="@color/texto_principal"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -151,7 +208,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:gravity="center"
-                android:text="No hay publicaciones que coincidan con tu búsqueda."
+                android:text="@string/dir_sin_resultados"
                 android:textColor="@color/texto_hint"
                 android:textSize="14sp"
                 android:visibility="gone" />

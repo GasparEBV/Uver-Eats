@@ -1,10 +1,12 @@
 package com.example.uvereats.ui.home
 
 import android.os.Bundle
+import android.transition.TransitionManager
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -12,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.uvereats.MainActivity
 import com.example.uvereats.R
 import com.example.uvereats.databinding.FragmentDirectorioBinding
+import com.example.uvereats.utils.CampusZonas
 import com.example.uvereats.utils.HorarioUtils
 import com.google.android.material.chip.Chip
 
@@ -23,14 +26,7 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
     private val viewModel: PublicacionesViewModel by activityViewModels()
     private lateinit var adapter: DirectorioAdapter
     private var ignorarCambioTexto = false
-
-    private val opcionesOrden = listOf(
-        "Ordenar: Recientes",
-        "Ordenar: Abiertos ahora",
-        "Ordenar: A - Z",
-        "Ordenar: Mejor calificación",
-        "Ordenar: Menor precio"
-    )
+    private var filtrosExpandidos = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -53,7 +49,9 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
             viewModel.cargarPublicaciones()
         }
 
+        configurarMinimizadorFiltros()
         configurarSelectorOrden()
+        configurarChipsFacultades()
 
         binding.etBuscarVendedor.addTextChangedListener { editable ->
             if (ignorarCambioTexto) return@addTextChangedListener
@@ -63,22 +61,102 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
         binding.etPrecioMaximo.addTextChangedListener { editable ->
             val precioMax = editable?.toString()?.trim()?.toDoubleOrNull()
             viewModel.actualizarPrecioMaximo(precioMax)
+            actualizarEstadoBotonFiltros()
         }
 
         binding.chipGroupCategorias.setOnCheckedStateChangeListener { group, checkedIds ->
             val idSeleccionado = checkedIds.firstOrNull()
             val categoria = if (idSeleccionado != null) {
-                group.findViewById<Chip>(idSeleccionado)?.text?.toString() ?: "Todas"
+                group.findViewById<Chip>(idSeleccionado)?.tag?.toString()
+                    ?: group.findViewById<Chip>(idSeleccionado)?.text?.toString()
+                    ?: "Todas"
             } else {
                 "Todas"
             }
             viewModel.actualizarCategoria(categoria)
+            actualizarEstadoBotonFiltros()
         }
 
+        actualizarEstadoBotonFiltros()
         observarPublicaciones()
     }
 
+    private fun configurarMinimizadorFiltros() {
+        binding.btnToggleFiltros.setOnClickListener {
+            filtrosExpandidos = !filtrosExpandidos
+            TransitionManager.beginDelayedTransition(binding.rootDirectorio)
+            binding.contenedorFiltrosDirectorio.visibility =
+                if (filtrosExpandidos) View.VISIBLE else View.GONE
+            actualizarEstadoBotonFiltros()
+        }
+    }
+
+    private fun actualizarEstadoBotonFiltros() {
+        val categoriaActiva = viewModel.categoriaActiva.value ?: "Todas"
+        val zonaActiva = viewModel.zonaActiva.value ?: "Todas"
+        val tienePrecioMax = binding.etPrecioMaximo.text?.toString()?.trim()?.toDoubleOrNull() != null
+
+        var filtrosActivos = 0
+        if (!categoriaActiva.equals("Todas", ignoreCase = true)) filtrosActivos++
+        if (!zonaActiva.equals("Todas", ignoreCase = true)) filtrosActivos++
+        if (tienePrecioMax) filtrosActivos++
+
+        binding.btnToggleFiltros.text = when {
+            filtrosExpandidos -> "Ocultar ▲"
+            filtrosActivos > 0 -> "Filtros ($filtrosActivos) ▼"
+            else -> "Filtros ▼"
+        }
+
+        val colorRes = if (filtrosExpandidos || filtrosActivos > 0) {
+            R.color.texto_marca
+        } else {
+            R.color.texto_secundario
+        }
+        binding.btnToggleFiltros.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
+    }
+
+    private fun configurarChipsFacultades() {
+        val group = binding.chipGroupFacultades
+        group.removeAllViews()
+
+        val zonaGuardada = viewModel.zonaActiva.value ?: "Todas"
+
+        val opciones = listOf("Todas" to "Todas las zonas") +
+                CampusZonas.ZONAS.map { it.id to it.nombreCorto }
+
+        for ((idZona, etiqueta) in opciones) {
+            val chip = Chip(requireContext()).apply {
+                id = View.generateViewId()
+                text = etiqueta
+                tag = idZona
+                isCheckable = true
+                isChecked = idZona.equals(zonaGuardada, ignoreCase = true)
+                textSize = 12f
+            }
+            group.addView(chip)
+        }
+
+        group.setOnCheckedStateChangeListener { chipGroup, checkedIds ->
+            val idSeleccionado = checkedIds.firstOrNull()
+            val zonaId = if (idSeleccionado != null) {
+                chipGroup.findViewById<Chip>(idSeleccionado)?.tag?.toString() ?: "Todas"
+            } else {
+                "Todas"
+            }
+            viewModel.actualizarZona(zonaId)
+            actualizarEstadoBotonFiltros()
+        }
+    }
+
     private fun configurarSelectorOrden() {
+        val opcionesOrden = listOf(
+            getString(R.string.orden_recientes),
+            getString(R.string.orden_abiertos),
+            getString(R.string.orden_az),
+            getString(R.string.orden_calificacion),
+            getString(R.string.orden_precio_menor)
+        )
+
         val spinnerAdapter = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_item,
@@ -109,8 +187,13 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
             adapter.actualizarLista(ordenadas)
             val abiertasAhora = ordenadas.count { HorarioUtils.estaAbierto(it) }
             binding.tvContadorVendedores.text =
-                "Tiendas activas: ${ordenadas.size} • Abiertas ahora: $abiertasAhora"
+                getString(R.string.dir_contador_tiendas, ordenadas.size, abiertasAhora)
             binding.tvSinResultados.visibility = if (ordenadas.isEmpty()) View.VISIBLE else View.GONE
+
+            val pendienteId = (activity as? MainActivity)?.publicacionPendienteDirectorioId
+            if (pendienteId != null) {
+                enfocarPublicacion(pendienteId)
+            }
         }
 
         viewModel.textoBusqueda.observe(viewLifecycleOwner) { textoVm ->
@@ -129,8 +212,34 @@ class DirectorioFragment : Fragment(R.layout.fragment_directorio) {
 
         viewModel.error.observe(viewLifecycleOwner) { mensajeError ->
             if (!mensajeError.isNullOrBlank()) {
-                Toast.makeText(requireContext(), "Error al cargar directorio: $mensajeError", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.dir_error_cargar, mensajeError),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
+        }
+    }
+
+    fun enfocarPublicacion(pubId: String) {
+        if (_binding == null) return
+        val listaActual = viewModel.publicaciones.value ?: return
+        val indice = listaActual.indexOfFirst { it.id == pubId }
+        if (indice >= 0) {
+            (activity as? MainActivity)?.publicacionPendienteDirectorioId = null
+            binding.rvDirectorio.post {
+                if (_binding == null) return@post
+                (binding.rvDirectorio.layoutManager as? LinearLayoutManager)
+                    ?.scrollToPositionWithOffset(indice, 16)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pendienteId = (activity as? MainActivity)?.publicacionPendienteDirectorioId
+        if (pendienteId != null) {
+            enfocarPublicacion(pendienteId)
         }
     }
 

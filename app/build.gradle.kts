@@ -63,4 +63,7 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     // Soporte para viewModels() compartido entre Activity y Fragments (Bloque B)
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug")
 }

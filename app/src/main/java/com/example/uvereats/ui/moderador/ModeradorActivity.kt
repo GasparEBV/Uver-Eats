@@ -9,6 +9,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -20,9 +21,19 @@ import androidx.core.widget.addTextChangedListener
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.uvereats.databinding.ActivityModeradorBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.CampusZonas
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class ModeradorActivity : AppCompatActivity() {
@@ -39,6 +50,8 @@ class ModeradorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModeradorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        configurarModoMantenimiento()
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
@@ -60,7 +73,8 @@ class ModeradorActivity : AppCompatActivity() {
             onEliminar = { pub -> confirmarEliminacion(pub) },
             onAlternarVerificado = { pub -> alternarVerificacion(pub) },
             onAlternarAnclado = { pub -> alternarAnclado(pub) },
-            onBanearVendedor = { pub -> confirmarBaneoVendedor(pub) }
+            onBanearVendedor = { pub -> confirmarBaneoVendedor(pub) },
+            onVerMapa = { pub -> mostrarMapaRevision(pub) }
         )
 
         binding.rvPendientes.layoutManager = LinearLayoutManager(this)
@@ -91,6 +105,113 @@ class ModeradorActivity : AppCompatActivity() {
         })
 
         escucharPublicaciones(verActivas = false)
+    }
+
+    private fun mostrarMapaRevision(pub: Publicacion) {
+        val tienePinFijo = pub.latitud != 0.0 && pub.longitud != 0.0
+        val primeraZona = pub.zonasEntrega.firstOrNull()?.let { CampusZonas.obtenerPorId(it) }
+        if (!tienePinFijo && primeraZona == null) {
+            Toast.makeText(this, "Esta publicación no tiene ubicación registrada", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val contenedor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 20, 32, 8)
+        }
+
+        val infoTexto = when {
+            tienePinFijo && pub.zonasEntrega.isNotEmpty() ->
+                "Pin fijo + Entrega en: ${CampusZonas.textoZonasLista(pub.zonasEntrega)}"
+            tienePinFijo ->
+                String.format(Locale.US, "Coordenadas: %.5f, %.5f", pub.latitud, pub.longitud)
+            else ->
+                "Punto de encuentro en: ${CampusZonas.textoZonasLista(pub.zonasEntrega)}"
+        }
+
+        val tvDetalle = TextView(this).apply {
+            text = infoTexto
+            textSize = 13f
+            setPadding(0, 0, 0, 12)
+        }
+
+        val esriStreetMap = object : OnlineTileSourceBase(
+            "EsriWorldStreetMap",
+            0,
+            19,
+            256,
+            "",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/")
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val zoom = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                return "$baseUrl$zoom/$y/$x"
+            }
+        }
+
+        val centroInicial = if (tienePinFijo) {
+            GeoPoint(pub.latitud, pub.longitud)
+        } else {
+            primeraZona!!.centro
+        }
+
+        val limitesVeracruzBoca = BoundingBox(19.2150, -96.0950, 19.1350, -96.1650)
+
+        val mapView = MapView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.density * 340).toInt()
+            )
+            setTileSource(esriStreetMap)
+            setMultiTouchControls(true)
+            minZoomLevel = 14.0
+            maxZoomLevel = 20.5
+            setScrollableAreaLimitDouble(limitesVeracruzBoca)
+            controller.setZoom(if (tienePinFijo) 18.5 else 17.5)
+            controller.setCenter(centroInicial)
+        }
+
+        for (zona in CampusZonas.ZONAS) {
+            val esZonaEntrega = pub.zonasEntrega.any { it.equals(zona.id, ignoreCase = true) }
+            val poligono = Polygon(mapView).apply {
+                points = Polygon.pointsAsCircle(zona.centro, zona.radioMetros)
+                fillPaint.color = if (esZonaEntrega) zona.colorRelleno else 0x1264748B
+                outlinePaint.color = if (esZonaEntrega) zona.colorBorde else 0x6664748B
+                outlinePaint.strokeWidth = if (esZonaEntrega) 5f else 2f
+                title = zona.nombre
+            }
+            mapView.overlays.add(poligono)
+        }
+
+        if (tienePinFijo) {
+            val marker = Marker(mapView).apply {
+                position = GeoPoint(pub.latitud, pub.longitud)
+                title = pub.nombreTienda
+                snippet = pub.descripcion.ifEmpty { "Punto de venta reportado" }
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            }
+            mapView.overlays.add(marker)
+            marker.showInfoWindow()
+        }
+
+        mapView.onResume()
+        contenedor.addView(tvDetalle)
+        contenedor.addView(mapView)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Ubicación: ${pub.nombreTienda}")
+            .setView(contenedor)
+            .setPositiveButton("Cerrar", null)
+            .create()
+
+        dialog.setOnDismissListener {
+            mapView.onPause()
+            mapView.onDetach()
+        }
+
+        dialog.show()
     }
 
     private fun escucharPublicaciones(verActivas: Boolean) {
@@ -316,37 +437,97 @@ class ModeradorActivity : AppCompatActivity() {
             }
     }
 
-    private fun confirmarBaneoVendedor(pub: Publicacion) {
-        if (pub.vendedorUid.isBlank()) {
-            Toast.makeText(this, "Esta publicación no tiene UID de vendedor válido", Toast.LENGTH_SHORT).show()
-            return
-        }
+    private fun mostrarDialogoSuspension(
+        titulo: String,
+        mensaje: String,
+        motivoInicial: String = "",
+        onConfirmar: (motivo: String, duracionMs: Long, etiquetaDuracion: String) -> Unit
+    ) {
+        val opcionesDuracion = listOf(
+            "24 horas" to (24L * 60 * 60 * 1000),
+            "3 días" to (3L * 24 * 60 * 60 * 1000),
+            "7 días" to (7L * 24 * 60 * 60 * 1000),
+            "30 días" to (30L * 24 * 60 * 60 * 1000),
+            "Permanente" to 0L
+        )
 
         val contenedor = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(56, 20, 56, 8)
         }
 
+        val tvDuracionLabel = TextView(this).apply {
+            text = "Duración de la suspensión:"
+            textSize = 13f
+            setPadding(0, 0, 0, 6)
+        }
+
+        val radioGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+
+        opcionesDuracion.forEachIndexed { idx, (etiqueta, _) ->
+            val rb = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = etiqueta
+                textSize = 13f
+                isChecked = idx == 1 // 3 días por defecto
+            }
+            radioGroup.addView(rb)
+        }
+
         val etMotivo = EditText(this).apply {
             hint = "Motivo de suspensión (ej. Publicación engañosa)"
+            setText(motivoInicial)
         }
+
+        contenedor.addView(tvDuracionLabel)
+        contenedor.addView(radioGroup)
         contenedor.addView(etMotivo)
 
         AlertDialog.Builder(this)
-            .setTitle("Suspender cuenta del vendedor")
-            .setMessage("Se bloqueará el acceso al dueño de \"${pub.nombreTienda}\" y se ocultarán sus publicaciones.")
+            .setTitle(titulo)
+            .setMessage(mensaje)
             .setView(contenedor)
             .setPositiveButton("Suspender cuenta") { _, _ ->
+                val rbSeleccionado = radioGroup.findViewById<RadioButton>(radioGroup.checkedRadioButtonId)
+                val etiqueta = rbSeleccionado?.text?.toString() ?: "Permanente"
+                val duracionMs = opcionesDuracion.find { it.first == etiqueta }?.second ?: 0L
                 val motivo = etMotivo.text.toString().trim().ifEmpty {
                     "Incumplimiento de las normas de la comunidad UV."
                 }
-                ejecutarBaneoPorUid(pub.vendedorUid, motivo)
+                onConfirmar(motivo, duracionMs, etiqueta)
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun ejecutarBaneoPorUid(uid: String, motivo: String) {
+    private fun confirmarBaneoVendedor(pub: Publicacion) {
+        if (pub.vendedorUid.isBlank()) {
+            Toast.makeText(this, "Esta publicación no tiene UID de vendedor válido", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        mostrarDialogoSuspension(
+            titulo = "Suspender cuenta del vendedor",
+            mensaje = "Se bloqueará el acceso al dueño de \"${pub.nombreTienda}\" y se ocultarán sus publicaciones."
+        ) { motivo, duracionMs, etiqueta ->
+            ejecutarBaneoPorUid(pub.vendedorUid, motivo, duracionMs, etiqueta)
+        }
+    }
+
+    private fun ejecutarBaneoPorUid(
+        uid: String,
+        motivo: String,
+        duracionMs: Long = 0L,
+        etiquetaDuracion: String = "Permanente"
+    ) {
+        val baneadoHasta = if (duracionMs > 0L) {
+            System.currentTimeMillis() + duracionMs
+        } else {
+            0L
+        }
+
         db.collection("publicaciones")
             .whereEqualTo("vendedorUid", uid)
             .get()
@@ -357,7 +538,8 @@ class ModeradorActivity : AppCompatActivity() {
                     userRef,
                     mapOf(
                         "baneado" to true,
-                        "motivoBaneo" to motivo
+                        "motivoBaneo" to motivo,
+                        "baneadoHasta" to baneadoHasta
                     )
                 )
                 for (doc in docs) {
@@ -367,13 +549,17 @@ class ModeradorActivity : AppCompatActivity() {
                             "estado" to "RECHAZADA",
                             "activa" to false,
                             "anclada" to false,
-                            "motivoRechazo" to "Cuenta suspendida: $motivo"
+                            "motivoRechazo" to "Cuenta suspendida ($etiquetaDuracion): $motivo"
                         )
                     )
                 }
                 batch.commit()
                     .addOnSuccessListener {
-                        Toast.makeText(this, "Cuenta suspendida y publicaciones retiradas", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            this,
+                            "Cuenta suspendida ($etiquetaDuracion) y publicaciones retiradas",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                     .addOnFailureListener { e ->
                         Toast.makeText(this, "Error al suspender: ${e.message}", Toast.LENGTH_LONG).show()
@@ -443,6 +629,9 @@ class ModeradorActivity : AppCompatActivity() {
     }
 
     private fun mostrarDialogoCuentasBaneadas() {
+        val formatoFecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+        val ahora = System.currentTimeMillis()
+
         db.collection("usuarios")
             .whereEqualTo("baneado", true)
             .get()
@@ -451,12 +640,18 @@ class ModeradorActivity : AppCompatActivity() {
                 val opciones = listaBaneados.map { d ->
                     val mat = d.getString("matricula") ?: d.id
                     val mot = d.getString("motivoBaneo") ?: "Sin motivo"
-                    "$mat • $mot (toca para reactivar)"
+                    val hasta = d.getLong("baneadoHasta") ?: 0L
+                    val vigencia = when {
+                        hasta == 0L -> "Permanente"
+                        hasta <= ahora -> "Ya venció (${formatoFecha.format(Date(hasta))})"
+                        else -> "Hasta ${formatoFecha.format(Date(hasta))}"
+                    }
+                    "$mat [$vigencia] • $mot"
                 }.toTypedArray()
 
                 val builder = AlertDialog.Builder(this)
                     .setTitle("Cuentas suspendidas (${listaBaneados.size})")
-                    .setNeutralButton("Banear por matrícula") { _, _ ->
+                    .setNeutralButton("Suspender por matrícula") { _, _ ->
                         mostrarDialogoBanearPorMatricula()
                     }
                     .setNegativeButton("Cerrar", null)
@@ -468,16 +663,17 @@ class ModeradorActivity : AppCompatActivity() {
                         val seleccionado = listaBaneados[which]
                         val mat = seleccionado.getString("matricula") ?: seleccionado.id
                         AlertDialog.Builder(this)
-                            .setTitle("Reactivar cuenta $mat")
-                            .setMessage("¿Deseas levantar la suspensión de este estudiante?")
-                            .setPositiveButton("Reactivar") { _, _ ->
+                            .setTitle("Quitar suspensión a $mat")
+                            .setMessage("¿Deseas levantar la suspensión y devolver el acceso a este estudiante ahora mismo?")
+                            .setPositiveButton("Quitar suspensión") { _, _ ->
                                 seleccionado.reference.update(
                                     mapOf(
                                         "baneado" to false,
-                                        "motivoBaneo" to ""
+                                        "motivoBaneo" to "",
+                                        "baneadoHasta" to 0L
                                     )
                                 ).addOnSuccessListener {
-                                    Toast.makeText(this, "Cuenta $mat reactivada", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this, "Suspensión levantada para $mat", Toast.LENGTH_SHORT).show()
                                 }
                             }
                             .setNegativeButton("Cancelar", null)
@@ -497,21 +693,14 @@ class ModeradorActivity : AppCompatActivity() {
         val etMatricula = EditText(this).apply {
             hint = "Matrícula (ej. S26001234)"
         }
-        val etMotivo = EditText(this).apply {
-            hint = "Motivo de suspensión"
-        }
         contenedor.addView(etMatricula)
-        contenedor.addView(etMotivo)
 
         AlertDialog.Builder(this)
-            .setTitle("Suspender cuenta por matrícula")
+            .setTitle("Buscar estudiante por matrícula")
             .setView(contenedor)
-            .setPositiveButton("Suspender") { _, _ ->
+            .setPositiveButton("Continuar") { _, _ ->
                 val mat = etMatricula.text.toString().trim().uppercase(Locale.getDefault())
                 if (mat.isEmpty()) return@setPositiveButton
-                val motivo = etMotivo.text.toString().trim().ifEmpty {
-                    "Incumplimiento de las normas de la comunidad UV."
-                }
                 db.collection("usuarios")
                     .whereEqualTo("matricula", mat)
                     .get()
@@ -519,7 +708,13 @@ class ModeradorActivity : AppCompatActivity() {
                         if (docs.isEmpty) {
                             Toast.makeText(this, "No se encontró un usuario registrado con $mat", Toast.LENGTH_SHORT).show()
                         } else {
-                            ejecutarBaneoPorUid(docs.first().id, motivo)
+                            val uidTarget = docs.first().id
+                            mostrarDialogoSuspension(
+                                titulo = "Suspender a $mat",
+                                mensaje = "Elige cuánto tiempo permanecerá suspendida la cuenta:"
+                            ) { motivo, duracionMs, etiqueta ->
+                                ejecutarBaneoPorUid(uidTarget, motivo, duracionMs, etiqueta)
+                            }
                         }
                     }
             }
@@ -573,9 +768,15 @@ class ModeradorActivity : AppCompatActivity() {
                                 when (accionIdx) {
                                     0 -> {
                                         if (vendedorUid.isNotBlank()) {
-                                            ejecutarBaneoPorUid(vendedorUid, "Reportado: $motivo")
+                                            mostrarDialogoSuspension(
+                                                titulo = "Suspender vendedor ($tienda)",
+                                                mensaje = "Selecciona la duración de la sanción:",
+                                                motivoInicial = "Reportado: $motivo"
+                                            ) { motFinal, durMs, etiq ->
+                                                ejecutarBaneoPorUid(vendedorUid, motFinal, durMs, etiq)
+                                                rep.reference.delete()
+                                            }
                                         }
-                                        rep.reference.delete()
                                     }
                                     1 -> {
                                         if (pubId.isNotBlank()) {
@@ -594,9 +795,15 @@ class ModeradorActivity : AppCompatActivity() {
                                     }
                                     2 -> {
                                         if (reportadorUid.isNotBlank()) {
-                                            ejecutarBaneoPorUid(reportadorUid, "Uso indebido del sistema de reportes")
+                                            mostrarDialogoSuspension(
+                                                titulo = "Suspender a $reportadorMat",
+                                                mensaje = "Selecciona la duración de la sanción:",
+                                                motivoInicial = "Uso indebido del sistema de reportes"
+                                            ) { motFinal, durMs, etiq ->
+                                                ejecutarBaneoPorUid(reportadorUid, motFinal, durMs, etiq)
+                                                rep.reference.delete()
+                                            }
                                         }
-                                        rep.reference.delete()
                                     }
                                     3 -> {
                                         rep.reference.delete()
@@ -656,6 +863,56 @@ class ModeradorActivity : AppCompatActivity() {
                     .setNegativeButton("Cerrar", null)
                     .show()
             }
+    }
+
+    private fun configurarModoMantenimiento() {
+        val docRef = FirebaseFirestore.getInstance()
+            .collection("configuracion")
+            .document("estado_app")
+
+        docRef.addSnapshotListener { doc, _ ->
+            val activo = doc?.getBoolean("mantenimiento") ?: false
+            binding.btnModoMantenimiento.text = if (activo) {
+                "Modo mantenimiento: ACTIVADO (Solo moderadores)"
+            } else {
+                "Modo mantenimiento: DESACTIVADO"
+            }
+        }
+
+        binding.btnModoMantenimiento.setOnClickListener {
+            docRef.get().addOnSuccessListener { doc ->
+                val actual = doc.getBoolean("mantenimiento") ?: false
+                val mensajeActual = doc.getString("mensaje")
+                    ?: "Estamos realizando mejoras en UVer Eats. Vuelve en unos minutos."
+
+                val input = EditText(this).apply {
+                    setText(mensajeActual)
+                    hint = "Mensaje para los estudiantes"
+                }
+
+                AlertDialog.Builder(this)
+                    .setTitle(if (actual) "Desactivar modo mantenimiento" else "Activar modo mantenimiento")
+                    .setMessage("Cuando está activo, únicamente los moderadores pueden iniciar sesión o navegar en la app.")
+                    .setView(input)
+                    .setPositiveButton(if (actual) "Desactivar" else "Activar ahora") { _, _ ->
+                        val nuevoEstado = !actual
+                        val datos = hashMapOf(
+                            "mantenimiento" to nuevoEstado,
+                            "mensaje" to input.text.toString().trim().ifEmpty { mensajeActual },
+                            "actualizadoEn" to System.currentTimeMillis()
+                        )
+                        docRef.set(datos).addOnSuccessListener {
+                            Toast.makeText(
+                                this,
+                                if (nuevoEstado) "Modo mantenimiento activado" else "App abierta para todos",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+        }
     }
 
     override fun onDestroy() {

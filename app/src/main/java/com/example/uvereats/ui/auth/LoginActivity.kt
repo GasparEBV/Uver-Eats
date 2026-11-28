@@ -17,6 +17,9 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class LoginActivity : AppCompatActivity() {
 
@@ -52,7 +55,6 @@ class LoginActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
         com.example.uvereats.utils.ThemeHelper.aplicarTemaGuardado(this)
         super.onCreate(savedInstanceState)
 
@@ -118,7 +120,7 @@ class LoginActivity : AppCompatActivity() {
 
     private fun validarCampos(matricula: String, pass: String): Boolean {
         if (!regexMatricula.matches(matricula)) {
-            Toast.makeText(this, "Ingresa una matrícula válida (ej. S24001699)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ingresa una matrícula válida (ej. S26001234)", Toast.LENGTH_SHORT).show()
             return false
         }
         if (pass.length < 6) {
@@ -186,7 +188,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         val etMatRecuperar = EditText(this).apply {
-            hint = "Matrícula UV (ej. S24001699)"
+            hint = "Matrícula UV (ej. S26001234)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             filters = arrayOf(InputFilter.LengthFilter(9))
             setText(matriculaPrevia)
@@ -200,7 +202,7 @@ class LoginActivity : AppCompatActivity() {
             .setPositiveButton("Enviar correo") { _, _ ->
                 val mat = etMatRecuperar.text.toString().trim().uppercase()
                 if (!regexMatricula.matches(mat)) {
-                    Toast.makeText(this, "Ingresa una matrícula válida (ej. S24001699)", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Ingresa una matrícula válida (ej. S26001234)", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val correo = construirCorreoUV(mat)
@@ -232,21 +234,82 @@ class LoginActivity : AppCompatActivity() {
 
     private fun verificarYEntrar(doc: DocumentSnapshot) {
         val baneado = doc.getBoolean("baneado") ?: false
+        val baneadoHasta = doc.getLong("baneadoHasta") ?: 0L
+        val ahora = System.currentTimeMillis()
+
         if (baneado) {
-            val motivo = doc.getString("motivoBaneo")?.takeIf { it.isNotBlank() }
-                ?: "Incumplimiento de las normas de la comunidad UV."
-            auth.signOut()
-            AlertDialog.Builder(this)
-                .setTitle("Cuenta suspendida")
-                .setMessage("Tu acceso a UVer Eats ha sido restringido por un moderador.\n\nMotivo: $motivo")
-                .setPositiveButton("Entendido", null)
-                .setCancelable(false)
-                .show()
+            if (baneadoHasta > 0L && ahora >= baneadoHasta) {
+                doc.reference.update(
+                    mapOf(
+                        "baneado" to false,
+                        "baneadoHasta" to 0L,
+                        "motivoBaneo" to ""
+                    )
+                ).addOnSuccessListener {
+                    continuarVerificacionIngreso(doc)
+                }.addOnFailureListener {
+                    // Si el usuario adelantó la hora de su celular, Firestore bloquea el desbaneo
+                    mostrarDialogoCuentaSuspendida(doc, baneadoHasta)
+                }
+                return
+            }
+
+            mostrarDialogoCuentaSuspendida(doc, baneadoHasta)
             return
         }
 
+        continuarVerificacionIngreso(doc)
+    }
+
+    private fun mostrarDialogoCuentaSuspendida(doc: DocumentSnapshot, baneadoHasta: Long) {
+        val motivo = doc.getString("motivoBaneo")?.takeIf { it.isNotBlank() }
+            ?: "Incumplimiento de las normas de la comunidad UV."
+        val vigenciaTexto = if (baneadoHasta > 0L) {
+            val sdf = SimpleDateFormat("dd/MM/yyyy 'a las' HH:mm", Locale.getDefault())
+            "\nFin de la suspensión: ${sdf.format(Date(baneadoHasta))}"
+        } else {
+            "\nDuración: Permanente"
+        }
+
+        auth.signOut()
+        AlertDialog.Builder(this)
+            .setTitle("Cuenta suspendida")
+            .setMessage(
+                "Tu acceso a UVer Eats ha sido restringido por un moderador.\n\n" +
+                        "Motivo: $motivo$vigenciaTexto"
+            )
+            .setPositiveButton("Entendido", null)
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun continuarVerificacionIngreso(doc: DocumentSnapshot) {
         val rol = doc.getString("rol") ?: "ESTUDIANTE"
-        irAPantallaPrincipal(rol)
+        if (rol == "MODERADOR") {
+            irAPantallaPrincipal(rol)
+            return
+        }
+
+        db.collection("configuracion").document("estado_app").get()
+            .addOnSuccessListener { estadoDoc ->
+                val enMantenimiento = estadoDoc.getBoolean("mantenimiento") ?: false
+                if (enMantenimiento) {
+                    val mensaje = estadoDoc.getString("mensaje")?.takeIf { it.isNotBlank() }
+                        ?: "UVer Eats está en mantenimiento. Solo los moderadores pueden iniciar sesión en este momento."
+                    auth.signOut()
+                    AlertDialog.Builder(this)
+                        .setTitle("Modo mantenimiento")
+                        .setMessage(mensaje)
+                        .setPositiveButton("Entendido", null)
+                        .setCancelable(false)
+                        .show()
+                } else {
+                    irAPantallaPrincipal(rol)
+                }
+            }
+            .addOnFailureListener {
+                irAPantallaPrincipal(rol)
+            }
     }
 
     private fun obtenerDominioOficial(): String {

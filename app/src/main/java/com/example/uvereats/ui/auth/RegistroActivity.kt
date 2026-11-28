@@ -44,7 +44,7 @@ class RegistroActivity : AppCompatActivity() {
 
     private fun validarFormulario(matricula: String, pass: String, passConfirm: String): Boolean {
         if (!regexMatricula.matches(matricula) || matricula == "S00000000") {
-            Toast.makeText(this, "Ingresa una matrícula UV válida (ej. S24001699)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ingresa una matrícula UV válida (ej. S24001234)", Toast.LENGTH_SHORT).show()
             return false
         }
         if (pass.length < 6) {

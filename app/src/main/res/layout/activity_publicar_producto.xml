@@ -196,6 +196,40 @@
                     android:textColor="@color/texto_principal" />
             </RadioGroup>
 
+            <!-- Sección facultades de entrega (visible en Punto de encuentro o Ambas) -->
+            <LinearLayout
+                android:id="@+id/seccionFacultadesEntrega"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@color/bg_tarjeta"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_facultades_entrega"
+                    android:textColor="@color/texto_principal"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/subtitulo_facultades_entrega"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/contenedorCheckFacultades"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <EditText
                 android:id="@+id/etDescripcion"
                 android:layout_width="match_parent"
@@ -270,37 +304,70 @@
                 android:textColor="@color/texto_secundario_marca"
                 app:strokeColor="@color/texto_secundario_marca" />
 
-            <!-- Ubicación GPS y selector visual en mapa -->
-            <TextView
-                android:id="@+id/tvCoordenadas"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="GPS: Facultad de Ingeniería (19.1652, -96.1144)"
-                android:textColor="@color/texto_secundario"
-                android:textSize="13sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCapturarGps"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            <!-- Sección ubicación fija en mapa (visible en Zona fija o Ambas) -->
+            <LinearLayout
+                android:id="@+id/seccionUbicacionFija"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="Usar mi ubicación GPS actual"
-                android:textAllCaps="false" />
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSeleccionarEnMapa"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:text="Marcar punto exacto en el mapa"
-                android:textAllCaps="false"
-                android:textColor="@color/texto_secundario_marca"
-                app:icon="@android:drawable/ic_dialog_map"
-                app:iconTint="@color/texto_secundario_marca"
-                app:strokeColor="@color/texto_secundario_marca" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="@string/label_centrar_facultad"
+                    android:textColor="@color/texto_principal"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerZonaCampus"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/bg_tarjeta" />
+
+                <TextView
+                    android:id="@+id/tvCoordenadas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:text="GPS: Facultad de Ingeniería (19.1656, -96.1145)"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCapturarGps"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:text="@string/btn_usar_gps"
+                    android:textAllCaps="false" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSeleccionarEnMapa"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:text="@string/btn_marcar_mapa"
+                    android:textAllCaps="false"
+                    android:textColor="@color/texto_secundario_marca"
+                    app:icon="@android:drawable/ic_dialog_map"
+                    app:iconTint="@color/texto_secundario_marca"
+                    app:strokeColor="@color/texto_secundario_marca" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEscribirCoordenadas"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="20dp"
+                    android:text="@string/btn_escribir_coordenadas"
+                    android:textAllCaps="false"
+                    android:textColor="@color/texto_marca"
+                    app:strokeColor="@color/borde_marca" />
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPublicar"

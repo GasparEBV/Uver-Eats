@@ -17,6 +17,7 @@ import com.example.uvereats.R
 import com.example.uvereats.databinding.ItemProductoPublicoBinding
 import com.example.uvereats.databinding.ItemPublicacionDirectorioBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.CampusZonas
 import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
 import com.example.uvereats.utils.WhatsAppHelper
@@ -49,19 +50,31 @@ class DirectorioAdapter(
 
         b.tvDirTienda.text = pub.nombreTienda
         b.tvDirHorarioTexto.text = HorarioUtils.textoHorario(pub)
-        b.tvDirModalidad.text = HorarioUtils.textoModalidad(pub.modalidadEntrega)
-        b.tvDirDescripcion.text = pub.descripcion.ifEmpty { "Disponible en el campus" }
 
-        val sufijoEditada = if (pub.editada) " • Editada" else ""
+        val facultadesEntrega = CampusZonas.textoZonasLista(pub.zonasEntrega)
+        val zonaFijaTexto = CampusZonas.textoZona(pub.zonaCampus)
+        val modalidadTexto = HorarioUtils.textoModalidad(pub.modalidadEntrega)
+
+        b.tvDirModalidad.text = when {
+            facultadesEntrega.isNotEmpty() -> "$modalidadTexto • $facultadesEntrega"
+            zonaFijaTexto.isNotEmpty() -> "$zonaFijaTexto • $modalidadTexto"
+            else -> modalidadTexto
+        }
+
+        b.tvDirDescripcion.text = pub.descripcion.ifEmpty {
+            context.getString(R.string.dir_disponible_campus)
+        }
+
+        val sufijoEditada = if (pub.editada) context.getString(R.string.sufijo_editada) else ""
 
         if (pub.anclada) {
             b.root.strokeColor = Color.parseColor("#D97706")
             b.root.strokeWidth = 4
             b.tvDirVerificado.visibility = View.VISIBLE
             b.tvDirVerificado.text = if (pub.verificado) {
-                "Anclado • Vendedor Verificado$sufijoEditada"
+                context.getString(R.string.badge_anclado_verificado, sufijoEditada)
             } else {
-                "Comunicado Fijado • Moderación UV$sufijoEditada"
+                context.getString(R.string.badge_comunicado_fijado, sufijoEditada)
             }
             b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_anclado))
         } else {
@@ -69,12 +82,12 @@ class DirectorioAdapter(
             when {
                 pub.verificado -> {
                     b.tvDirVerificado.visibility = View.VISIBLE
-                    b.tvDirVerificado.text = "Vendedor Verificado$sufijoEditada"
+                    b.tvDirVerificado.text = context.getString(R.string.badge_verificado_editada, sufijoEditada)
                     b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_verificado))
                 }
                 pub.editada -> {
                     b.tvDirVerificado.visibility = View.VISIBLE
-                    b.tvDirVerificado.text = "Publicación editada"
+                    b.tvDirVerificado.text = context.getString(R.string.badge_pub_editada)
                     b.tvDirVerificado.setTextColor(ContextCompat.getColor(context, R.color.texto_secundario))
                 }
                 else -> {
@@ -85,11 +98,11 @@ class DirectorioAdapter(
 
         val abierto = HorarioUtils.estaAbierto(pub)
         if (abierto) {
-            b.tvDirEstadoHorario.text = "Abierto"
+            b.tvDirEstadoHorario.text = context.getString(R.string.estado_abierto)
             b.tvDirEstadoHorario.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_abierto_bg))
             b.tvDirEstadoHorario.setTextColor(ContextCompat.getColor(context, R.color.badge_abierto_txt))
         } else {
-            b.tvDirEstadoHorario.text = "Cerrado"
+            b.tvDirEstadoHorario.text = context.getString(R.string.estado_cerrado)
             b.tvDirEstadoHorario.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_cerrado_bg))
             b.tvDirEstadoHorario.setTextColor(ContextCompat.getColor(context, R.color.badge_cerrado_txt))
         }
@@ -99,7 +112,7 @@ class DirectorioAdapter(
         b.tvDirCalificacion.text = if (total > 0) {
             String.format(Locale.getDefault(), "%.1f / 5 (%d)", promedio, total)
         } else {
-            "Nuevo"
+            context.getString(R.string.calif_nuevo)
         }
 
         b.btnDirCalificar.setOnClickListener {
@@ -127,7 +140,8 @@ class DirectorioAdapter(
             actualizarEstadoExpansion(b, pub, nuevoEstado)
         }
 
-        if (pub.latitud != 0.0 && pub.longitud != 0.0) {
+        val tieneUbicacionEnMapa = (pub.latitud != 0.0 && pub.longitud != 0.0) || pub.zonasEntrega.isNotEmpty()
+        if (tieneUbicacionEnMapa) {
             b.btnDirVerMapa.visibility = View.VISIBLE
             b.btnDirVerMapa.setOnClickListener {
                 onVerEnMapa?.invoke(pub)
@@ -155,17 +169,17 @@ class DirectorioAdapter(
         pub: Publicacion,
         expandida: Boolean
     ) {
+        val context = b.root.context
         val totalProds = pub.productos.size
         if (!expandida) {
             b.layoutDirExpandible.visibility = View.GONE
-            b.btnDirExpandir.text = "Expandir publicación ($totalProds productos)"
+            b.btnDirExpandir.text = context.getString(R.string.btn_expandir_pub, totalProds)
             return
         }
 
         b.layoutDirExpandible.visibility = View.VISIBLE
-        b.btnDirExpandir.text = "Ocultar detalles"
+        b.btnDirExpandir.text = context.getString(R.string.btn_ocultar_detalles)
 
-        val context = b.root.context
         val tieneFotoUbicacion = pub.fotoUbicacionUrl.isNotBlank() || pub.fotoUbicacionBase64.isNotBlank()
         if (tieneFotoUbicacion) {
             b.tvLabelDirUbicacion.visibility = View.VISIBLE
@@ -190,7 +204,9 @@ class DirectorioAdapter(
             val prodBinding = ItemProductoPublicoBinding.inflate(inflater, b.contenedorDirProductos, false)
             prodBinding.tvProdPubNombre.text = prod.nombre
             prodBinding.tvProdPubCategoria.text = prod.categoria.ifEmpty { "Comida" }
-            prodBinding.tvProdPubDetalles.text = prod.detalles.ifEmpty { "Sin detalles adicionales" }
+            prodBinding.tvProdPubDetalles.text = prod.detalles.ifEmpty {
+                context.getString(R.string.prod_sin_detalles)
+            }
 
             prodBinding.tvProdPubPrecio.text = String.format(Locale.getDefault(), "$%.2f", prod.precio)
             if (prod.precioAnterior > prod.precio && prod.precioAnterior > 0.0) {
@@ -236,15 +252,15 @@ class DirectorioAdapter(
         val opciones = pub.productos.map { prod ->
             String.format(Locale.getDefault(), "%s ($%.2f)", prod.nombre, prod.precio)
         }.toMutableList()
-        opciones.add("Consulta general sobre la tienda")
+        opciones.add(context.getString(R.string.wa_consulta_general))
 
         AlertDialog.Builder(context)
-            .setTitle("¿Qué producto te interesa?")
+            .setTitle(context.getString(R.string.wa_dialogo_titulo))
             .setItems(opciones.toTypedArray()) { _, which ->
                 val productoElegido = if (which < pub.productos.size) opciones[which] else null
                 WhatsAppHelper.abrirChat(context, pub.whatsapp, pub.nombreTienda, productoElegido)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(context.getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -269,21 +285,25 @@ class DirectorioAdapter(
         layout.addView(ratingBar)
 
         AlertDialog.Builder(context)
-            .setTitle("Calificar a ${pub.nombreTienda}")
-            .setMessage("Selecciona de 1 a 5 estrellas:")
+            .setTitle(context.getString(R.string.calif_dialogo_titulo, pub.nombreTienda))
+            .setMessage(context.getString(R.string.calif_dialogo_msg))
             .setView(layout)
-            .setPositiveButton("Enviar") { _, _ ->
+            .setPositiveButton(context.getString(R.string.btn_enviar)) { _, _ ->
                 val estrellas = ratingBar.rating.toDouble().coerceIn(1.0, 5.0)
                 FirebaseFirestore.getInstance()
                     .collection("publicaciones")
                     .document(pub.id)
                     .update("calificaciones.$uidActual", estrellas)
                     .addOnSuccessListener {
-                        Toast.makeText(context, "Calificación guardada (${estrellas.toInt()} de 5)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.calif_guardada_toast, estrellas.toInt()),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         onCalificacionGuardada?.invoke()
                     }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(context.getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -298,26 +318,26 @@ class DirectorioAdapter(
                 if (existente.exists()) {
                     Toast.makeText(
                         context,
-                        "Ya enviaste un reporte para esta publicación.",
+                        context.getString(R.string.rep_ya_enviado),
                         Toast.LENGTH_LONG
                     ).show()
                     return@addOnSuccessListener
                 }
 
                 val motivos = arrayOf(
-                    "Producto prohibido o peligroso",
-                    "Información engañosa o precios falsos",
-                    "Spam o publicidad ajena al campus",
-                    "Suplantación de identidad o acoso"
+                    context.getString(R.string.rep_motivo_1),
+                    context.getString(R.string.rep_motivo_2),
+                    context.getString(R.string.rep_motivo_3),
+                    context.getString(R.string.rep_motivo_4)
                 )
                 var motivoSeleccionado = motivos[0]
 
                 AlertDialog.Builder(context)
-                    .setTitle("Reportar a ${pub.nombreTienda}")
+                    .setTitle(context.getString(R.string.rep_dialogo_titulo, pub.nombreTienda))
                     .setSingleChoiceItems(motivos, 0) { _, which ->
                         motivoSeleccionado = motivos[which]
                     }
-                    .setPositiveButton("Enviar reporte") { _, _ ->
+                    .setPositiveButton(context.getString(R.string.btn_enviar_reporte)) { _, _ ->
                         val matriculaReportante = userActual.email
                             ?.substringAfter("z", "")
                             ?.substringBefore("@", "")
@@ -338,19 +358,19 @@ class DirectorioAdapter(
                             .addOnSuccessListener {
                                 Toast.makeText(
                                     context,
-                                    "Reporte enviado. Un moderador revisará esta publicación.",
+                                    context.getString(R.string.rep_enviado_ok),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
                             .addOnFailureListener {
                                 Toast.makeText(
                                     context,
-                                    "Ya habías reportado esta publicación o no tienes permiso.",
+                                    context.getString(R.string.rep_enviado_error),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(context.getString(R.string.btn_cancelar), null)
                     .show()
             }
     }

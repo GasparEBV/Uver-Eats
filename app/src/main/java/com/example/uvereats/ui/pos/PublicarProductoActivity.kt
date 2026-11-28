@@ -5,14 +5,16 @@ import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.location.LocationManager
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -25,10 +27,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import com.example.uvereats.R
 import com.example.uvereats.databinding.ActivityPublicarProductoBinding
 import com.example.uvereats.databinding.ItemProductoFormBinding
 import com.example.uvereats.model.ProductoItem
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.CampusZonas
 import com.example.uvereats.utils.CloudinaryHelper
 import com.example.uvereats.utils.ImageUtils
 import com.google.firebase.auth.FirebaseAuth
@@ -66,8 +70,12 @@ class PublicarProductoActivity : AppCompatActivity() {
 
     private var horaApertura = "08:00"
     private var horaCierre = "16:00"
-    private var latitudActual = 19.1652
-    private var longitudActual = -96.1144
+    private var latitudActual = 19.1656
+    private var longitudActual = -96.1145
+
+    private var zonaCampusSeleccionada: String = ""
+    private var ignorarSeleccionSpinner = false
+    private val checkboxesFacultades = mutableMapOf<String, CheckBox>()
 
     private data class FilaDiaUI(
         val clave: String,
@@ -134,6 +142,13 @@ class PublicarProductoActivity : AppCompatActivity() {
         binding.btnCancelarPublicar.setOnClickListener { finish() }
 
         inicializarFilasDias()
+        inicializarCheckboxesFacultades()
+        configurarSelectorZonaCampus()
+
+        binding.rgModalidad.setOnCheckedChangeListener { _, _ ->
+            actualizarVisibilidadPorModalidad()
+        }
+        actualizarVisibilidadPorModalidad()
 
         binding.btnHoraApertura.setOnClickListener {
             mostrarReloj(horaApertura) { seleccionada ->
@@ -177,7 +192,127 @@ class PublicarProductoActivity : AppCompatActivity() {
         binding.btnSeleccionarUbicacion.setOnClickListener { pickUbicacion.launch("image/*") }
         binding.btnCapturarGps.setOnClickListener { capturarUbicacionGps() }
         binding.btnSeleccionarEnMapa.setOnClickListener { mostrarSelectorMapa() }
+        binding.btnEscribirCoordenadas.setOnClickListener { mostrarDialogoCoordenadasManuales() }
         binding.btnPublicar.setOnClickListener { guardarPublicacion() }
+    }
+
+    private fun inicializarCheckboxesFacultades() {
+        binding.contenedorCheckFacultades.removeAllViews()
+        checkboxesFacultades.clear()
+
+        for (zona in CampusZonas.ZONAS) {
+            val cb = CheckBox(this).apply {
+                text = zona.nombre
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.texto_principal))
+            }
+            checkboxesFacultades[zona.id] = cb
+            binding.contenedorCheckFacultades.addView(cb)
+        }
+    }
+
+    private fun actualizarVisibilidadPorModalidad() {
+        val esSoloPuntoEncuentro = binding.rbPuntoEncuentro.isChecked
+        val esAmbos = binding.rbAmbos.isChecked
+
+        binding.seccionUbicacionFija.visibility = if (esSoloPuntoEncuentro) View.GONE else View.VISIBLE
+        binding.seccionFacultadesEntrega.visibility = if (esSoloPuntoEncuentro || esAmbos) View.VISIBLE else View.GONE
+
+        if (!esSoloPuntoEncuentro && latitudActual == 0.0 && longitudActual == 0.0) {
+            latitudActual = 19.1656
+            longitudActual = -96.1145
+            binding.tvCoordenadas.text = String.format(
+                Locale.US,
+                "GPS: Facultad de Ingeniería (%.4f, %.4f)",
+                latitudActual,
+                longitudActual
+            )
+        }
+    }
+
+    private fun configurarSelectorZonaCampus() {
+        val opcionesZona = listOf("Pin exacto / GPS personal") +
+                CampusZonas.ZONAS.map { it.nombre }
+
+        binding.spinnerZonaCampus.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            opcionesZona
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+
+        binding.spinnerZonaCampus.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                if (ignorarSeleccionSpinner) {
+                    ignorarSeleccionSpinner = false
+                    return
+                }
+                if (position == 0) {
+                    zonaCampusSeleccionada = ""
+                } else {
+                    val zona = CampusZonas.ZONAS[position - 1]
+                    zonaCampusSeleccionada = zona.id
+                    latitudActual = zona.centro.latitude
+                    longitudActual = zona.centro.longitude
+                    binding.tvCoordenadas.text = String.format(
+                        Locale.US,
+                        "%s (%.4f, %.4f)",
+                        zona.nombreCorto,
+                        latitudActual,
+                        longitudActual
+                    )
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+    }
+
+    private fun mostrarDialogoCoordenadasManuales() {
+        val latBase = if (latitudActual != 0.0) latitudActual else 19.1656
+        val lonBase = if (longitudActual != 0.0) longitudActual else -96.1145
+
+        val input = EditText(this).apply {
+            hint = "Ej. 19.1656, -96.1145"
+            setText(String.format(Locale.US, "%.6f, %.6f", latBase, lonBase))
+            setPadding(48, 32, 48, 24)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_coordenadas_manuales))
+            .setMessage(getString(R.string.subtitulo_coordenadas_manuales))
+            .setView(input)
+            .setPositiveButton(getString(R.string.btn_aplicar)) { _, _ ->
+                val texto = input.text.toString()
+                    .replace("(", "")
+                    .replace(")", "")
+                    .trim()
+                val partes = texto.split(",")
+                if (partes.size != 2) {
+                    Toast.makeText(this, getString(R.string.error_coordenadas_formato), Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val lat = partes[0].trim().toDoubleOrNull()
+                val lon = partes[1].trim().toDoubleOrNull()
+                if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+                    Toast.makeText(this, getString(R.string.error_coordenadas_rango), Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                zonaCampusSeleccionada = ""
+                ignorarSeleccionSpinner = true
+                binding.spinnerZonaCampus.setSelection(0)
+                latitudActual = lat
+                longitudActual = lon
+                binding.tvCoordenadas.text = String.format(Locale.US, "GPS manual: %.6f, %.6f", lat, lon)
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
     }
 
     private fun inicializarFilasDias() {
@@ -210,21 +345,21 @@ class PublicarProductoActivity : AppCompatActivity() {
             val tvAbre = TextView(this).apply {
                 textSize = 12f
                 setPadding(18, 10, 18, 10)
-                setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.bg_chip_hora))
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.texto_marca))
+                setBackgroundColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.bg_chip_hora))
+                setTextColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.texto_marca))
             }
 
             val tvSeparador = TextView(this).apply {
                 text = " a "
                 textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.texto_hint))
             }
 
             val tvCierra = TextView(this).apply {
                 textSize = 12f
                 setPadding(18, 10, 18, 10)
-                setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.bg_chip_hora))
-                setTextColor(androidx.core.content.ContextCompat.getColor(this@PublicarProductoActivity, com.example.uvereats.R.color.texto_marca))
+                setBackgroundColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.bg_chip_hora))
+                setTextColor(ContextCompat.getColor(this@PublicarProductoActivity, R.color.texto_marca))
             }
 
             val filaDia = FilaDiaUI(
@@ -395,15 +530,39 @@ class PublicarProductoActivity : AppCompatActivity() {
                     "AMBOS" -> binding.rbAmbos.isChecked = true
                     else -> binding.rbZonaFija.isChecked = true
                 }
+                actualizarVisibilidadPorModalidad()
 
+                for ((zonaId, cb) in checkboxesFacultades) {
+                    cb.isChecked = pub.zonasEntrega.any { it.equals(zonaId, ignoreCase = true) }
+                }
+
+                zonaCampusSeleccionada = pub.zonaCampus
                 latitudActual = pub.latitud
                 longitudActual = pub.longitud
-                binding.tvCoordenadas.text = String.format(
-                    Locale.US,
-                    "Ubicación guardada: %.5f, %.5f",
-                    latitudActual,
-                    longitudActual
-                )
+
+                val idxZona = CampusZonas.ZONAS.indexOfFirst {
+                    it.id.equals(pub.zonaCampus, ignoreCase = true)
+                }
+                if (idxZona >= 0) {
+                    ignorarSeleccionSpinner = true
+                    binding.spinnerZonaCampus.setSelection(idxZona + 1)
+                    binding.tvCoordenadas.text = String.format(
+                        Locale.US,
+                        "%s (%.4f, %.4f)",
+                        CampusZonas.ZONAS[idxZona].nombreCorto,
+                        latitudActual,
+                        longitudActual
+                    )
+                } else if (latitudActual != 0.0 && longitudActual != 0.0) {
+                    ignorarSeleccionSpinner = true
+                    binding.spinnerZonaCampus.setSelection(0)
+                    binding.tvCoordenadas.text = String.format(
+                        Locale.US,
+                        "Ubicación guardada: %.5f, %.5f",
+                        latitudActual,
+                        longitudActual
+                    )
+                }
 
                 perfilUrlActual = pub.fotoPerfilUrl
                 ImageUtils.cargarImagen(
@@ -451,6 +610,9 @@ class PublicarProductoActivity : AppCompatActivity() {
             ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
 
         if (loc != null) {
+            zonaCampusSeleccionada = ""
+            ignorarSeleccionSpinner = true
+            binding.spinnerZonaCampus.setSelection(0)
             latitudActual = loc.latitude
             longitudActual = loc.longitude
             binding.tvCoordenadas.text = String.format(
@@ -471,13 +633,13 @@ class PublicarProductoActivity : AppCompatActivity() {
         }
 
         val tvInstruccion = TextView(this).apply {
-            text = "Toca el mapa o mantén presionado y arrastra el pin hasta tu punto de venta:"
+            text = "Toca el mapa o arrastra el pin hasta tu puesto (puedes acercar mucho el zoom):"
             textSize = 13f
             setPadding(0, 0, 0, 12)
         }
 
-        var latTemp = latitudActual
-        var lonTemp = longitudActual
+        var latTemp = if (latitudActual != 0.0) latitudActual else 19.1656
+        var lonTemp = if (longitudActual != 0.0) longitudActual else -96.1145
 
         val tvCoordDialog = TextView(this).apply {
             text = String.format(Locale.US, "Coordenadas: %.5f, %.5f", latTemp, lonTemp)
@@ -501,20 +663,20 @@ class PublicarProductoActivity : AppCompatActivity() {
             }
         }
 
-        val limitesCampus = BoundingBox(19.1678, -96.1118, 19.1628, -96.1170)
+        val limitesVeracruzBoca = BoundingBox(19.2150, -96.0950, 19.1350, -96.1650)
         val puntoInicial = GeoPoint(latTemp, lonTemp)
 
         val mapView = MapView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (resources.displayMetrics.density * 320).toInt()
+                (resources.displayMetrics.density * 340).toInt()
             )
             setTileSource(esriStreetMap)
             setMultiTouchControls(true)
-            minZoomLevel = 16.5
-            maxZoomLevel = 19.5
-            setScrollableAreaLimitDouble(limitesCampus)
-            controller.setZoom(18.0)
+            minZoomLevel = 14.0
+            maxZoomLevel = 20.5
+            setScrollableAreaLimitDouble(limitesVeracruzBoca)
+            controller.setZoom(18.5)
             controller.setCenter(puntoInicial)
         }
 
@@ -565,6 +727,9 @@ class PublicarProductoActivity : AppCompatActivity() {
             .setTitle("Ubicar puesto en el campus")
             .setView(contenedor)
             .setPositiveButton("Confirmar ubicación") { _, _ ->
+                zonaCampusSeleccionada = ""
+                ignorarSeleccionSpinner = true
+                binding.spinnerZonaCampus.setSelection(0)
                 latitudActual = latTemp
                 longitudActual = lonTemp
                 binding.tvCoordenadas.text = String.format(
@@ -596,6 +761,23 @@ class PublicarProductoActivity : AppCompatActivity() {
         }
         if (whatsapp.isNotEmpty() && whatsapp.length < 10) {
             Toast.makeText(this, "Si agregas WhatsApp, debe tener 10 dígitos", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val modalidad = when {
+            binding.rbPuntoEncuentro.isChecked -> "PUNTO_ENCUENTRO"
+            binding.rbAmbos.isChecked -> "AMBOS"
+            else -> "ZONA_FIJA"
+        }
+
+        val zonasEntregaSeleccionadas = if (modalidad == "PUNTO_ENCUENTRO" || modalidad == "AMBOS") {
+            checkboxesFacultades.filterValues { it.isChecked }.keys.toList()
+        } else {
+            emptyList()
+        }
+
+        if ((modalidad == "PUNTO_ENCUENTRO" || modalidad == "AMBOS") && zonasEntregaSeleccionadas.isEmpty()) {
+            Toast.makeText(this, getString(R.string.error_sin_facultad_entrega), Toast.LENGTH_LONG).show()
             return
         }
 
@@ -693,12 +875,6 @@ class PublicarProductoActivity : AppCompatActivity() {
                     )
                 }
 
-                val modalidad = when {
-                    binding.rbPuntoEncuentro.isChecked -> "PUNTO_ENCUENTRO"
-                    binding.rbAmbos.isChecked -> "AMBOS"
-                    else -> "ZONA_FIJA"
-                }
-
                 val docRef = if (publicacionIdEditar != null) {
                     db.collection("publicaciones").document(publicacionIdEditar!!)
                 } else {
@@ -712,6 +888,9 @@ class PublicarProductoActivity : AppCompatActivity() {
                 }
 
                 val primeraFilaActiva = filasDias.first { it.checkBox.isChecked }
+                val latFinal = if (modalidad == "PUNTO_ENCUENTRO") 0.0 else latitudActual
+                val lonFinal = if (modalidad == "PUNTO_ENCUENTRO") 0.0 else longitudActual
+                val zonaFijaFinal = if (modalidad == "PUNTO_ENCUENTRO") "" else zonaCampusSeleccionada
 
                 val publicacion = Publicacion(
                     id = docRef.id,
@@ -728,8 +907,10 @@ class PublicarProductoActivity : AppCompatActivity() {
                     fotoUbicacionUrl = urlUbicacionFinal,
                     fotoUbicacionBase64 = "",
                     productos = listaProductos,
-                    latitud = latitudActual,
-                    longitud = longitudActual,
+                    latitud = latFinal,
+                    longitud = lonFinal,
+                    zonaCampus = zonaFijaFinal,
+                    zonasEntrega = zonasEntregaSeleccionadas,
                     activa = false,
                     estado = "PENDIENTE",
                     motivoRechazo = "",

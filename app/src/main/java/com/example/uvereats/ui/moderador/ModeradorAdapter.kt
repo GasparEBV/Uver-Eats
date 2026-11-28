@@ -5,13 +5,21 @@ import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.example.uvereats.R
 import com.example.uvereats.databinding.ItemProductoPublicoBinding
 import com.example.uvereats.databinding.ItemPublicacionModeradorBinding
 import com.example.uvereats.model.Publicacion
+import com.example.uvereats.utils.CampusZonas
 import com.example.uvereats.utils.HorarioUtils
 import com.example.uvereats.utils.ImageUtils
 import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 class ModeradorAdapter(
     private var lista: List<Publicacion>,
@@ -20,7 +28,8 @@ class ModeradorAdapter(
     private val onEliminar: (Publicacion) -> Unit,
     private val onAlternarVerificado: (Publicacion) -> Unit,
     private val onAlternarAnclado: (Publicacion) -> Unit,
-    private val onBanearVendedor: (Publicacion) -> Unit
+    private val onBanearVendedor: (Publicacion) -> Unit,
+    private val onVerMapa: (Publicacion) -> Unit
 ) : RecyclerView.Adapter<ModeradorAdapter.ViewHolder>() {
 
     private var modoActivas = false
@@ -56,7 +65,56 @@ class ModeradorAdapter(
         } else {
             "WhatsApp: No proporcionado"
         }
-        b.tvItemCoordenadas.text = "GPS: ${pub.latitud}, ${pub.longitud}"
+
+        val tienePinFijo = pub.latitud != 0.0 && pub.longitud != 0.0
+        val facultadesEntrega = CampusZonas.textoZonasLista(pub.zonasEntrega)
+
+        if (tienePinFijo) {
+            b.tvItemCoordenadas.visibility = View.VISIBLE
+            b.tvItemCoordenadas.text = String.format(
+                Locale.US,
+                "GPS fijo: %.5f, %.5f",
+                pub.latitud,
+                pub.longitud
+            )
+
+            val zonaCercana = CampusZonas.ZONAS.minByOrNull { z ->
+                distanciaMetros(pub.latitud, pub.longitud, z.centro.latitude, z.centro.longitude)
+            }
+            if (zonaCercana != null) {
+                val dist = distanciaMetros(
+                    pub.latitud,
+                    pub.longitud,
+                    zonaCercana.centro.latitude,
+                    zonaCercana.centro.longitude
+                )
+                val extraEntrega = if (facultadesEntrega.isNotEmpty()) " • Entrega en: $facultadesEntrega" else ""
+                if (dist <= zonaCercana.radioMetros + 40.0) {
+                    b.tvItemEstadoZona.text = "✓ Dentro de ${zonaCercana.nombre}$extraEntrega"
+                    b.tvItemEstadoZona.setTextColor(ContextCompat.getColor(context, R.color.texto_verificado))
+                } else {
+                    b.tvItemEstadoZona.text =
+                        "⚠️ Fuera de facultades (a ${dist.toInt()} m de ${zonaCercana.nombreCorto})$extraEntrega"
+                    b.tvItemEstadoZona.setTextColor(ContextCompat.getColor(context, R.color.texto_anclado))
+                }
+            }
+        } else {
+            b.tvItemCoordenadas.visibility = View.GONE
+            if (facultadesEntrega.isNotEmpty()) {
+                b.tvItemEstadoZona.text = "Punto de encuentro en: $facultadesEntrega"
+                b.tvItemEstadoZona.setTextColor(ContextCompat.getColor(context, R.color.texto_verificado))
+            } else {
+                b.tvItemEstadoZona.text = "⚠️ Sin coordenadas ni facultad asignada"
+                b.tvItemEstadoZona.setTextColor(ContextCompat.getColor(context, R.color.texto_peligro))
+            }
+        }
+
+        if (tienePinFijo || pub.zonasEntrega.isNotEmpty()) {
+            b.btnVerUbicacionMapa.visibility = View.VISIBLE
+            b.btnVerUbicacionMapa.setOnClickListener { onVerMapa(pub) }
+        } else {
+            b.btnVerUbicacionMapa.visibility = View.GONE
+        }
 
         ImageUtils.cargarImagen(
             imageView = b.ivItemPerfil,
@@ -139,6 +197,16 @@ class ModeradorAdapter(
         }
 
         b.btnBanearUsuario.setOnClickListener { onBanearVendedor(pub) }
+    }
+
+    private fun distanciaMetros(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2).pow(2) +
+                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+                sin(dLon / 2).pow(2)
+        return 2 * r * atan2(sqrt(a), sqrt(1 - a))
     }
 
     override fun getItemCount(): Int = lista.size

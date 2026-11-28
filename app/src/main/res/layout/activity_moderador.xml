@@ -108,6 +108,19 @@
                 app:cornerRadius="8dp"
                 app:strokeColor="#FCA5A5" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnModoMantenimiento"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:text="Modo mantenimiento: DESACTIVADO"
+            android:textAllCaps="false"
+            android:textColor="#E2E8F0"
+            android:textSize="12sp"
+            app:cornerRadius="8dp"
+            app:strokeColor="#94A3B8" />
     </LinearLayout>
 
     <!-- Pestañas: Pendientes vs Activas -->

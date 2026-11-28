@@ -40,4 +40,119 @@
     <string name="tema_sistema">Automático (según el celular)</string>
     <string name="tema_claro">Modo claro</string>
     <string name="tema_oscuro">Modo oscuro</string>
+
+    <!-- Zonas y Coordenadas -->
+    <string name="label_zona_campus">Zona del campus (si no tienes punto fijo):</string>
+    <string name="btn_usar_gps">Usar mi ubicación GPS actual</string>
+    <string name="btn_marcar_mapa">Marcar punto exacto en el mapa</string>
+    <string name="btn_escribir_coordenadas">Escribir o pegar coordenadas</string>
+    <string name="titulo_coordenadas_manuales">Coordenadas manuales</string>
+    <string name="subtitulo_coordenadas_manuales">Pega la latitud y longitud separadas por coma (ej. desde Google Maps):</string>
+    <string name="btn_aplicar">Aplicar</string>
+    <string name="error_coordenadas_formato">Escribe dos números separados por coma (ej. 19.1652, -96.1144).</string>
+    <string name="error_coordenadas_rango">Las coordenadas están fuera del rango válido.</string>
+
+    <!-- Directorio y Tarjetas -->
+    <string name="orden_recientes">Ordenar: Recientes</string>
+    <string name="orden_abiertos">Ordenar: Abiertos ahora</string>
+    <string name="orden_az">Ordenar: A - Z</string>
+    <string name="orden_calificacion">Ordenar: Mejor calificación</string>
+    <string name="orden_precio_menor">Ordenar: Menor precio</string>
+    <string name="dir_contador_tiendas">Tiendas activas: %1$d • Abiertas ahora: %2$d</string>
+    <string name="dir_error_cargar">Error al cargar directorio: %1$s</string>
+    <string name="dir_disponible_campus">Disponible en el campus</string>
+    <string name="sufijo_editada"> • Editada</string>
+    <string name="badge_anclado_verificado">Anclado • Vendedor Verificado%1$s</string>
+    <string name="badge_comunicado_fijado">Comunicado Fijado • Moderación UV%1$s</string>
+    <string name="badge_verificado_editada">Vendedor Verificado%1$s</string>
+    <string name="badge_pub_editada">Publicación editada</string>
+    <string name="vendedor_verificado">Vendedor Verificado</string>
+    <string name="estado_abierto">Abierto</string>
+    <string name="estado_cerrado">Cerrado</string>
+    <string name="calif_nuevo">Nuevo</string>
+    <string name="btn_calificar">Calificar</string>
+    <string name="btn_expandir_simple">Expandir publicación</string>
+    <string name="btn_expandir_pub">Expandir publicación (%1$d productos)</string>
+    <string name="btn_ocultar_detalles">Ocultar detalles</string>
+    <string name="label_punto_venta">Punto de venta / referencia:</string>
+    <string name="label_productos_disponibles">Productos disponibles:</string>
+    <string name="prod_sin_detalles">Sin detalles adicionales</string>
+    <string name="btn_ver_mapa">Ver en mapa</string>
+    <string name="btn_reportar">Reportar</string>
+
+    <!-- Diálogos de Directorio -->
+    <string name="wa_dialogo_titulo">¿Qué producto te interesa?</string>
+    <string name="wa_consulta_general">Consulta general sobre la tienda</string>
+    <string name="calif_dialogo_titulo">Calificar a %1$s</string>
+    <string name="calif_dialogo_msg">Selecciona de 1 a 5 estrellas:</string>
+    <string name="btn_enviar">Enviar</string>
+    <string name="calif_guardada_toast">Calificación guardada (%1$d de 5)</string>
+    <string name="rep_ya_enviado">Ya enviaste un reporte para esta publicación.</string>
+    <string name="rep_dialogo_titulo">Reportar a %1$s</string>
+    <string name="rep_motivo_1">Producto prohibido o peligroso</string>
+    <string name="rep_motivo_2">Información engañosa o precios falsos</string>
+    <string name="rep_motivo_3">Spam o publicidad ajena al campus</string>
+    <string name="rep_motivo_4">Suplantación de identidad o acoso</string>
+    <string name="btn_enviar_reporte">Enviar reporte</string>
+    <string name="rep_enviado_ok">Reporte enviado. Un moderador revisará esta publicación.</string>
+    <string name="rep_enviado_error">Ya habías reportado esta publicación o no tienes permiso.</string>
+
+    <!-- Mapa -->
+    <string name="zona_campus_gps_off">Campus Universitario • GPS desactivado</string>
+    <string name="zona_campus_gps_on">Campus Universitario • GPS Activo</string>
+    <string name="mapa_puestos_total">Puestos en mapa: %1$d</string>
+    <string name="mapa_puestos_categoria">Categoría: %1$s • Puestos en mapa: %2$d</string>
+    <string name="mapa_pin_snippet">%1$d productos • %2$s - %3$s</string>
+    <string name="mapa_sin_puestos">Sin puestos con este filtro</string>
+    <string name="mapa_sin_puestos_desc">Prueba cambiar la categoría o el texto de búsqueda</string>
+
+    <!-- Pestaña Directorio -->
+    <string name="hint_buscar_directorio">Buscar producto, servicio o facultad...</string>
+    <string name="cat_todas">Todas</string>
+    <string name="cat_comida">Comida</string>
+    <string name="cat_bebida">Bebida</string>
+    <string name="cat_electronica">Electrónica</string>
+    <string name="cat_servicios">Servicios</string>
+    <string name="cat_otros">Otros</string>
+    <string name="hint_precio_max">Precio máx. ($)</string>
+    <string name="dir_cargando">Cargando publicaciones...</string>
+    <string name="dir_sin_resultados">No hay publicaciones que coincidan con tu búsqueda.</string>
+
+    <!-- Pestaña Mapa -->
+    <string name="hint_buscar_mapa">Buscar tienda o producto en el mapa...</string>
+    <string name="btn_limpiar">Limpiar</string>
+    <string name="mapa_mostrando_todos">Mostrando todos los puestos activos</string>
+    <string name="mapa_toca_pin">Toca un pin en el mapa para ver detalles</string>
+    <string name="mapa_sin_seleccion">Sin vendedores seleccionados</string>
+    <string name="mapa_selecciona_marcador">Selecciona un marcador en el campus</string>
+    <string name="btn_contactar_whatsapp">Contactar por WhatsApp</string>
+
+    <!-- Pestaña Mis Posts y Cuenta -->
+    <string name="mis_posts_titulo">Mis publicaciones (%1$d)</string>
+    <string name="pass_cambiar_titulo">Cambiar contraseña</string>
+    <string name="pass_actual_hint">Contraseña actual</string>
+    <string name="pass_nueva_hint">Nueva contraseña (mín. 6 caracteres)</string>
+    <string name="pass_confirmar_hint">Repite la nueva contraseña</string>
+    <string name="btn_actualizar">Actualizar</string>
+    <string name="pass_error_corta">La nueva contraseña debe tener al menos 6 caracteres</string>
+    <string name="pass_error_no_coinciden">Las contraseñas nuevas no coinciden</string>
+    <string name="pass_actualizada_ok">Contraseña actualizada correctamente</string>
+    <string name="pass_error_actualizar">Error al actualizar: %1$s</string>
+    <string name="pass_actual_incorrecta">La contraseña actual es incorrecta</string>
+    <string name="cuenta_eliminar_titulo">Eliminar cuenta permanentemente</string>
+    <string name="cuenta_eliminar_msg">Esta acción borrará permanentemente tu perfil, todas tus publicaciones y tu acceso a UVer Eats.\n\nIngresa tu contraseña para confirmar:</string>
+    <string name="cuenta_confirmar_pass_hint">Confirma tu contraseña actual</string>
+    <string name="btn_eliminar_todo">Eliminar todo</string>
+    <string name="cuenta_ingresa_pass">Debes ingresar tu contraseña</string>
+    <string name="cuenta_eliminada_ok">Cuenta y datos eliminados correctamente</string>
+    <string name="cuenta_reautenticar">Vuelve a iniciar sesión e inténtalo de nuevo.</string>
+    <string name="cuenta_error_eliminar">Error al eliminar cuenta</string>
+    <string name="cuenta_error_borrar_datos">Error al borrar datos: %1$s</string>
+    <string name="error_conexion">Error de conexión: %1$s</string>
+
+    <string name="label_facultades_entrega">Facultades donde realizas entregas:</string>
+    <string name="subtitulo_facultades_entrega">Selecciona una o varias facultades (se mostrarán como zonas de entrega en el mapa):</string>
+    <string name="label_centrar_facultad">Centrar mapa rápidamente en una facultad (opcional):</string>
+    <string name="error_sin_facultad_entrega">Selecciona al menos una facultad donde realizas entregas.</string>
+    <string name="entrega_en_facultades">Entrega en: %1$s</string>
 </resources>
