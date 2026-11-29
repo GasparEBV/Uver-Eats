@@ -19,7 +19,7 @@
     <string name="idioma_ingles">English (Inglés)</string>
 
     <string name="titulo_about">Acerca de UVer Eats</string>
-    <string name="mensaje_about">UVer Eats (v1.0)\n\nPlataforma universitaria creada por estudiantes de Ingeniería Informática de la Universidad Veracruzana para conectar compradores y emprendedores dentro del campus.\n\nAviso institucional: Esta aplicación es un proyecto estudiantil independiente y no está afiliada ni administrada oficialmente por la Universidad Veracruzana.\n\nContacto y soporte: contacto@uvereats.mx</string>
+    <string name="mensaje_about">UVer Eats (v1.4.3)\n\nPlataforma universitaria creada por estudiantes de Ingeniería Informática de la Universidad Veracruzana para conectar compradores y emprendedores dentro del campus.\n\nAviso institucional: Esta aplicación es un proyecto estudiantil independiente y no está afiliada ni administrada oficialmente por la Universidad Veracruzana.\n\nContacto y soporte: contacto@uvereats.mx</string>
     <string name="btn_cerrar">Cerrar</string>
 
     <string name="titulo_bug">Reportar un error o bug</string>

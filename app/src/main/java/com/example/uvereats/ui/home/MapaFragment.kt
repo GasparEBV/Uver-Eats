@@ -47,7 +47,10 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     private val marcadoresVendedores = mutableListOf<Marker>()
     private val poligonosEntregaActivos = mutableListOf<Polygon>()
     private var poligonoFacultadSeleccionada: Polygon? = null
+
     private var pubSeleccionadaId: String? = null
+    private var pubEnfocadaId: String? = null
+    private var pubEnfocadaCache: Publicacion? = null
     private var filtrosExpandidos = false
 
     private var ignorarCambioTexto = false
@@ -92,7 +95,15 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
     private fun configurarCerrarTarjeta() {
         binding.btnCerrarTarjetaMapa.setOnClickListener {
+            limpiarPoligonoFacultad()
             mostrarEstadoSinSeleccion(animar = true)
+        }
+    }
+
+    private fun limpiarPoligonoFacultad() {
+        poligonoFacultadSeleccionada?.let {
+            binding.mapView.overlays.remove(it)
+            poligonoFacultadSeleccionada = null
         }
     }
 
@@ -101,15 +112,24 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         if (animar) {
             TransitionManager.beginDelayedTransition(binding.rootMapa)
         }
+        val estabaEnfocado = pubEnfocadaId != null
         pubSeleccionadaId = null
+        pubEnfocadaId = null
+        pubEnfocadaCache = null
+
         binding.cardDetalleMapa.visibility = View.VISIBLE
         binding.tvMapaInstruccion.text = getString(R.string.mapa_toca_pin)
         binding.btnCerrarTarjetaMapa.visibility = View.GONE
         binding.layoutContenidoVendedorMapa.visibility = View.GONE
         binding.btnMapaVerDirectorio.visibility = View.GONE
         mostrarZonasEntregaDe(null)
-        marcadoresVendedores.forEach { it.closeInfoWindow() }
-        binding.mapView.invalidate()
+
+        if (estabaEnfocado) {
+            renderizarMarcadores(viewModel.publicaciones.value.orEmpty())
+        } else {
+            marcadoresVendedores.forEach { it.closeInfoWindow() }
+            binding.mapView.invalidate()
+        }
     }
 
     private fun configurarBotonesFacultades() {
@@ -152,7 +172,10 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
     }
 
     private fun irAFacultad(zona: ZonaCampus) {
-        poligonoFacultadSeleccionada?.let { binding.mapView.overlays.remove(it) }
+        if (pubEnfocadaId != null) {
+            mostrarEstadoSinSeleccion(animar = false)
+        }
+        limpiarPoligonoFacultad()
 
         val nuevoPoligono = Polygon(binding.mapView).apply {
             points = Polygon.pointsAsCircle(zona.centro, zona.radioMetros)
@@ -181,11 +204,17 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             val texto = editable?.toString().orEmpty()
             binding.btnLimpiarBusquedaMapa.visibility = if (texto.isNotEmpty()) View.VISIBLE else View.GONE
             if (ignorarCambioTexto) return@addTextChangedListener
+            if (pubEnfocadaId != null) {
+                mostrarEstadoSinSeleccion(animar = false)
+            }
             viewModel.actualizarTextoBusqueda(texto)
         }
 
         binding.btnLimpiarBusquedaMapa.setOnClickListener {
             binding.etBuscarMapa.setText("")
+            if (pubEnfocadaId != null) {
+                mostrarEstadoSinSeleccion(animar = false)
+            }
             viewModel.actualizarTextoBusqueda("")
         }
 
@@ -199,6 +228,9 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
         binding.chipGroupCategoriasMapa.setOnCheckedStateChangeListener { group, checkedIds ->
             if (ignorarCambioCategoria) return@setOnCheckedStateChangeListener
+            if (pubEnfocadaId != null) {
+                mostrarEstadoSinSeleccion(animar = false)
+            }
             val idSeleccionado = checkedIds.firstOrNull()
             val categoria = if (idSeleccionado != null) {
                 group.findViewById<Chip>(idSeleccionado)?.tag?.toString()
@@ -231,6 +263,9 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
         groupZonas.setOnCheckedStateChangeListener { chipGroup, checkedIds ->
             if (ignorarCambioZona) return@setOnCheckedStateChangeListener
+            if (pubEnfocadaId != null) {
+                mostrarEstadoSinSeleccion(animar = false)
+            }
             val idSeleccionado = checkedIds.firstOrNull()
             val zonaId = if (idSeleccionado != null) {
                 chipGroup.findViewById<Chip>(idSeleccionado)?.tag?.toString() ?: "Todas"
@@ -243,6 +278,9 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
 
         binding.etPrecioMaximoMapa.addTextChangedListener { editable ->
             if (ignorarCambioPrecio) return@addTextChangedListener
+            if (pubEnfocadaId != null) {
+                mostrarEstadoSinSeleccion(animar = false)
+            }
             val precioMax = editable?.toString()?.trim()?.toDoubleOrNull()
             viewModel.actualizarPrecioMaximo(precioMax)
             actualizarEstadoBotonFiltrosMapa()
@@ -366,6 +404,93 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         }
     }
 
+    private fun crearMarcadorVendedor(pub: Publicacion): Marker {
+        val estadoTexto = if (HorarioUtils.estaAbierto(pub)) {
+            getString(R.string.estado_abierto)
+        } else {
+            getString(R.string.estado_cerrado)
+        }
+        val verifTexto = if (pub.verificado) " ✓" else ""
+
+        return Marker(binding.mapView).apply {
+            relatedObject = pub.id
+            position = GeoPoint(pub.latitud, pub.longitud)
+            title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
+            snippet = getString(
+                R.string.mapa_pin_snippet,
+                pub.productos.size,
+                pub.horaApertura,
+                pub.horaCierre
+            )
+            infoWindow = crearInfoWindowConCerrar(binding.mapView)
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+
+            setOnMarkerClickListener { m, _ ->
+                marcadoresVendedores.forEach { it.closeInfoWindow() }
+                limpiarPoligonoFacultad()
+                pubSeleccionadaId = pub.id
+                mostrarDetalleEnTarjeta(pub)
+                m.showInfoWindow()
+                true
+            }
+        }
+    }
+
+    private fun renderizarMarcadores(aprobadas: List<Publicacion>) {
+        if (_binding == null) return
+
+        for (m in marcadoresVendedores) {
+            m.closeInfoWindow()
+            binding.mapView.overlays.remove(m)
+        }
+        marcadoresVendedores.clear()
+
+        val pubEnfocada = pubEnfocadaId?.let { idEnfocado ->
+            aprobadas.find { it.id == idEnfocado }
+                ?: pubEnfocadaCache?.takeIf { it.id == idEnfocado }
+        }
+
+        if (pubEnfocada != null) {
+            val tienePin = pubEnfocada.latitud != 0.0 && pubEnfocada.longitud != 0.0
+            binding.tvEstadoFiltroMapa.text = if (tienePin) {
+                "Ubicación de ${pubEnfocada.nombreTienda}"
+            } else {
+                "Zonas de entrega de ${pubEnfocada.nombreTienda}"
+            }
+
+            if (tienePin) {
+                val marker = crearMarcadorVendedor(pubEnfocada)
+                marcadoresVendedores.add(marker)
+                binding.mapView.overlays.add(marker)
+            }
+            binding.mapView.invalidate()
+            return
+        }
+
+        val puestosConPin = aprobadas.filter { it.latitud != 0.0 && it.longitud != 0.0 }
+        val categoriaActual = viewModel.categoriaActiva.value ?: "Todas"
+        val zonaActual = viewModel.zonaActiva.value ?: "Todas"
+        val nombreZonaFiltro = if (zonaActual == "Todas") {
+            ""
+        } else {
+            " • ${CampusZonas.obtenerPorId(zonaActual)?.nombreCorto ?: zonaActual}"
+        }
+
+        binding.tvEstadoFiltroMapa.text = if (categoriaActual == "Todas") {
+            "${getString(R.string.mapa_puestos_total, puestosConPin.size)}$nombreZonaFiltro"
+        } else {
+            "${getString(R.string.mapa_puestos_categoria, categoriaActual, puestosConPin.size)}$nombreZonaFiltro"
+        }
+
+        for (pub in puestosConPin) {
+            val marker = crearMarcadorVendedor(pub)
+            marcadoresVendedores.add(marker)
+            binding.mapView.overlays.add(marker)
+        }
+
+        binding.mapView.invalidate()
+    }
+
     private fun observarPinesYFiltrosCompartidos() {
         viewModel.textoBusqueda.observe(viewLifecycleOwner) { textoVm ->
             val textoActual = binding.etBuscarMapa.text.toString()
@@ -425,65 +550,14 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         }
 
         viewModel.publicaciones.observe(viewLifecycleOwner) { aprobadas ->
-            for (m in marcadoresVendedores) {
-                m.closeInfoWindow()
-                binding.mapView.overlays.remove(m)
-            }
-            marcadoresVendedores.clear()
-
-            val puestosConPin = aprobadas.filter { it.latitud != 0.0 && it.longitud != 0.0 }
-            val categoriaActual = viewModel.categoriaActiva.value ?: "Todas"
-            val zonaActual = viewModel.zonaActiva.value ?: "Todas"
-            val nombreZonaFiltro = if (zonaActual == "Todas") {
-                ""
-            } else {
-                " • ${CampusZonas.obtenerPorId(zonaActual)?.nombreCorto ?: zonaActual}"
-            }
-
-            binding.tvEstadoFiltroMapa.text = if (categoriaActual == "Todas") {
-                "${getString(R.string.mapa_puestos_total, puestosConPin.size)}$nombreZonaFiltro"
-            } else {
-                "${getString(R.string.mapa_puestos_categoria, categoriaActual, puestosConPin.size)}$nombreZonaFiltro"
-            }
-
-            for (pub in puestosConPin) {
-                val estadoTexto = if (HorarioUtils.estaAbierto(pub)) {
-                    getString(R.string.estado_abierto)
-                } else {
-                    getString(R.string.estado_cerrado)
-                }
-                val verifTexto = if (pub.verificado) " ✓" else ""
-
-                val marker = Marker(binding.mapView).apply {
-                    relatedObject = pub.id
-                    position = GeoPoint(pub.latitud, pub.longitud)
-                    title = "${pub.nombreTienda}$verifTexto ($estadoTexto)"
-                    snippet = getString(
-                        R.string.mapa_pin_snippet,
-                        pub.productos.size,
-                        pub.horaApertura,
-                        pub.horaCierre
-                    )
-                    infoWindow = crearInfoWindowConCerrar(binding.mapView)
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-
-                    setOnMarkerClickListener { m, _ ->
-                        marcadoresVendedores.forEach { it.closeInfoWindow() }
-                        pubSeleccionadaId = pub.id
-                        mostrarDetalleEnTarjeta(pub)
-                        m.showInfoWindow()
-                        true
-                    }
-                }
-                marcadoresVendedores.add(marker)
-                binding.mapView.overlays.add(marker)
-            }
+            renderizarMarcadores(aprobadas)
 
             val pendiente = (activity as? MainActivity)?.publicacionPendienteMapa
             if (pendiente != null) {
                 enfocarVendedor(pendiente)
             } else if (pubSeleccionadaId != null) {
                 val seleccionada = aprobadas.find { it.id == pubSeleccionadaId }
+                    ?: pubEnfocadaCache?.takeIf { it.id == pubSeleccionadaId }
                 if (seleccionada != null) {
                     mostrarDetalleEnTarjeta(seleccionada)
                 } else {
@@ -492,8 +566,6 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
             } else {
                 mostrarEstadoSinSeleccion(animar = false)
             }
-
-            binding.mapView.invalidate()
         }
     }
 
@@ -501,12 +573,16 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         if (_binding == null) return
 
         val tienePinFijo = pub.latitud != 0.0 && pub.longitud != 0.0
-        val primeraZonaEntrega = pub.zonasEntrega.firstOrNull()?.let { CampusZonas.obtenerPorId(it) }
+        val zonasPub = pub.zonasEntrega.mapNotNull { CampusZonas.obtenerPorId(it) }
+        val primeraZonaEntrega = zonasPub.firstOrNull()
         if (!tienePinFijo && primeraZonaEntrega == null) return
 
+        pubEnfocadaId = pub.id
+        pubEnfocadaCache = pub
         pubSeleccionadaId = pub.id
         (activity as? MainActivity)?.publicacionPendienteMapa = null
 
+        renderizarMarcadores(viewModel.publicaciones.value.orEmpty())
         mostrarDetalleEnTarjeta(pub)
 
         val destino = if (tienePinFijo) {
@@ -514,7 +590,11 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         } else {
             primeraZonaEntrega!!.centro
         }
-        val zoomObjetivo = if (tienePinFijo) 19.0 else 17.5
+        val zoomObjetivo = when {
+            tienePinFijo -> 19.0
+            zonasPub.size > 1 -> 16.2
+            else -> 17.5
+        }
 
         binding.mapView.post {
             if (_binding == null) return@post
@@ -535,6 +615,7 @@ class MapaFragment : Fragment(R.layout.fragment_mapa) {
         binding.tvMapaInstruccion.text = getString(R.string.mapa_toca_pin)
         binding.btnCerrarTarjetaMapa.visibility = View.VISIBLE
         binding.layoutContenidoVendedorMapa.visibility = View.VISIBLE
+        limpiarPoligonoFacultad()
         mostrarZonasEntregaDe(pub)
 
         val estado = if (HorarioUtils.estaAbierto(pub)) {

@@ -350,7 +350,8 @@ class DirectorioAdapter(
                             "reportadoPorUid" to uidActual,
                             "reportadoPorMatricula" to matriculaReportante,
                             "motivo" to motivoSeleccionado.take(250),
-                            "fecha" to System.currentTimeMillis()
+                            "fecha" to System.currentTimeMillis(),
+                            "revisado" to false
                         )
                         db.collection("reportes")
                             .document(docIdReporte)

@@ -364,20 +364,42 @@ class MainActivity : AppCompatActivity() {
                     ?.substringBefore("@", "")
                     ?.uppercase(Locale.getDefault()) ?: user.uid
 
-                val reporteBug = hashMapOf(
-                    "uid" to user.uid,
-                    "matricula" to matricula,
-                    "categoria" to (spinnerCategoria.selectedItem?.toString() ?: "Otro error"),
-                    "descripcion" to descripcion,
-                    "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
-                    "fecha" to System.currentTimeMillis(),
-                    "resuelto" to false
-                )
+                val refBug = FirebaseFirestore.getInstance()
+                    .collection("bugs_reportados")
+                    .document(user.uid)
 
-                FirebaseFirestore.getInstance().collection("bugs_reportados")
-                    .add(reporteBug)
-                    .addOnSuccessListener {
-                        Toast.makeText(this, getString(R.string.bug_enviado_ok), Toast.LENGTH_LONG).show()
+                refBug.get()
+                    .addOnSuccessListener { snap ->
+                        if (snap.exists() && snap.getBoolean("resuelto") == false) {
+                            Toast.makeText(
+                                this,
+                                "Ya tienes un reporte técnico pendiente de revisión. Espera a que sea atendido antes de enviar otro.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@addOnSuccessListener
+                        }
+
+                        val reporteBug = hashMapOf(
+                            "uid" to user.uid,
+                            "matricula" to matricula,
+                            "categoria" to (spinnerCategoria.selectedItem?.toString() ?: "Otro error"),
+                            "descripcion" to descripcion,
+                            "dispositivo" to "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                            "fecha" to System.currentTimeMillis(),
+                            "resuelto" to false
+                        )
+
+                        refBug.set(reporteBug)
+                            .addOnSuccessListener {
+                                Toast.makeText(this, getString(R.string.bug_enviado_ok), Toast.LENGTH_LONG).show()
+                            }
+                            .addOnFailureListener { e ->
+                                Toast.makeText(
+                                    this,
+                                    getString(R.string.bug_enviado_error, e.message ?: "Error"),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
                     }
                     .addOnFailureListener { e ->
                         Toast.makeText(

@@ -19,7 +19,7 @@
     <string name="idioma_ingles">English</string>
 
     <string name="titulo_about">About UVer Eats</string>
-    <string name="mensaje_about">UVer Eats (v1.0)\n\nA student-built campus marketplace created by Computer Engineering students at Universidad Veracruzana to connect buyers and student sellers across campus.\n\nDisclaimer: This application is an independent student project and is not officially affiliated with or managed by Universidad Veracruzana.\n\nSupport contact: contacto@uvereats.mx</string>
+    <string name="mensaje_about">UVer Eats (v1.4.3)\n\nA student-built campus marketplace created by Computer Engineering students at Universidad Veracruzana to connect buyers and student sellers across campus.\n\nDisclaimer: This application is an independent student project and is not officially affiliated with or managed by Universidad Veracruzana.\n\nSupport contact: contacto@uvereats.mx</string>
     <string name="btn_cerrar">Close</string>
 
     <string name="titulo_bug">Report a bug or issue</string>
