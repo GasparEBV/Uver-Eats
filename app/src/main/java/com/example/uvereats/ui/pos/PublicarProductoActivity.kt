@@ -35,9 +35,11 @@ import com.example.uvereats.model.Publicacion
 import com.example.uvereats.utils.CampusZonas
 import com.example.uvereats.utils.CloudinaryHelper
 import com.example.uvereats.utils.ImageUtils
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
@@ -47,6 +49,8 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class PublicarProductoActivity : AppCompatActivity() {
 
@@ -274,6 +278,10 @@ class PublicarProductoActivity : AppCompatActivity() {
         }
     }
 
+    private fun estaDentroDePerimetro(lat: Double, lon: Double): Boolean {
+        return lat in 19.1350..19.2150 && lon in -96.1650..-96.0950
+    }
+
     private fun mostrarDialogoCoordenadasManuales() {
         val latBase = if (latitudActual != 0.0) latitudActual else 19.1656
         val lonBase = if (longitudActual != 0.0) longitudActual else -96.1145
@@ -300,8 +308,8 @@ class PublicarProductoActivity : AppCompatActivity() {
                 }
                 val lat = partes[0].trim().toDoubleOrNull()
                 val lon = partes[1].trim().toDoubleOrNull()
-                if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
-                    Toast.makeText(this, getString(R.string.error_coordenadas_rango), Toast.LENGTH_LONG).show()
+                if (lat == null || lon == null || !estaDentroDePerimetro(lat, lon)) {
+                    Toast.makeText(this, "Las coordenadas deben estar dentro de Veracruz–Boca del Río", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 zonaCampusSeleccionada = ""
@@ -610,6 +618,10 @@ class PublicarProductoActivity : AppCompatActivity() {
             ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
 
         if (loc != null) {
+            if (!estaDentroDePerimetro(loc.latitude, loc.longitude)) {
+                Toast.makeText(this, "Tu ubicación GPS está fuera de Veracruz–Boca del Río", Toast.LENGTH_SHORT).show()
+                return
+            }
             zonaCampusSeleccionada = ""
             ignorarSeleccionSpinner = true
             binding.spinnerZonaCampus.setSelection(0)
@@ -673,7 +685,7 @@ class PublicarProductoActivity : AppCompatActivity() {
             )
             setTileSource(esriStreetMap)
             setMultiTouchControls(true)
-            minZoomLevel = 14.0
+            minZoomLevel = 13.0
             maxZoomLevel = 20.5
             setScrollableAreaLimitDouble(limitesVeracruzBoca)
             controller.setZoom(18.5)
@@ -750,17 +762,31 @@ class PublicarProductoActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private suspend fun <T> Task<T>.awaitResult(): T =
+        suspendCancellableCoroutine { cont ->
+            addOnSuccessListener { result ->
+                if (cont.isActive) cont.resume(result)
+            }
+            addOnFailureListener { exception ->
+                if (cont.isActive) cont.resumeWithException(exception)
+            }
+        }
+
     private fun guardarPublicacion() {
         val nombreTienda = binding.etNombreTienda.text.toString().trim()
         val descripcion = binding.etDescripcion.text.toString().trim()
-        val whatsapp = binding.etWhatsapp.text.toString().trim()
+        val whatsapp = binding.etWhatsapp.text.toString().replace("\\D".toRegex(), "").trim()
 
-        if (nombreTienda.isEmpty()) {
-            Toast.makeText(this, "Ingresa el nombre de tu tienda o servicio", Toast.LENGTH_SHORT).show()
+        if (nombreTienda.length < 3 || nombreTienda.length > 80) {
+            Toast.makeText(this, "El nombre de la tienda debe tener entre 3 y 80 caracteres", Toast.LENGTH_SHORT).show()
             return
         }
-        if (whatsapp.isNotEmpty() && whatsapp.length < 10) {
-            Toast.makeText(this, "Si agregas WhatsApp, debe tener 10 dígitos", Toast.LENGTH_SHORT).show()
+        if (descripcion.length > 600) {
+            Toast.makeText(this, "La descripción no puede superar los 600 caracteres", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (whatsapp.isNotEmpty() && whatsapp.length != 10) {
+            Toast.makeText(this, "Si agregas WhatsApp, debe tener exactamente 10 dígitos", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -781,6 +807,11 @@ class PublicarProductoActivity : AppCompatActivity() {
             return
         }
 
+        if (modalidad != "PUNTO_ENCUENTRO" && !estaDentroDePerimetro(latitudActual, longitudActual)) {
+            Toast.makeText(this, "La ubicación fija debe estar dentro de Veracruz–Boca del Río", Toast.LENGTH_LONG).show()
+            return
+        }
+
         val mapaHorarios = LinkedHashMap<String, String>()
         for (dia in filasDias) {
             if (dia.checkBox.isChecked) {
@@ -793,27 +824,13 @@ class PublicarProductoActivity : AppCompatActivity() {
         }
 
         val uidActual = auth.currentUser?.uid ?: return
-        val prefsEnvio = getSharedPreferences("uvereats_limites", Context.MODE_PRIVATE)
-        val ultimoEnvio = prefsEnvio.getLong("ultimo_envio_$uidActual", 0L)
-        val tiempoTranscurrido = System.currentTimeMillis() - ultimoEnvio
-        val esperaMinimaMs = 5 * 60 * 1000L
-
-        if (tiempoTranscurrido < esperaMinimaMs) {
-            val minutosRestantes = ((esperaMinimaMs - tiempoTranscurrido) / 60000L) + 1
-            Toast.makeText(
-                this,
-                "Espera $minutosRestantes min antes de volver a enviar una publicación a revisión.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
 
         for (fila in filasProductos) {
             val nomProd = fila.itemBinding.etProdFormNombre.text.toString().trim()
             val precioProd = fila.itemBinding.etProdFormPrecio.text.toString().toDoubleOrNull() ?: 0.0
             val precioAntProd = fila.itemBinding.etProdFormPrecioAnterior.text.toString().toDoubleOrNull() ?: 0.0
 
-            if (nomProd.isEmpty() || precioProd <= 0.0) {
+            if (nomProd.length < 2 || precioProd <= 0.0) {
                 Toast.makeText(this, "Completa nombre y precio válido en todos tus productos", Toast.LENGTH_SHORT).show()
                 return
             }
@@ -829,10 +846,57 @@ class PublicarProductoActivity : AppCompatActivity() {
 
         val textoOriginalBoton = binding.btnPublicar.text
         binding.btnPublicar.isEnabled = false
-        binding.btnPublicar.text = "Subiendo imágenes..."
+        binding.btnPublicar.text = "Verificando cupo..."
 
         lifecycleScope.launch {
             try {
+                // Validar ranuras disponibles (${uid}_1 y ${uid}_2) y regla de máximo 1 PENDIENTE a la vez
+                val snapPropias = db.collection("publicaciones")
+                    .whereEqualTo("vendedorUid", uidActual)
+                    .get()
+                    .awaitResult()
+
+                val propias = snapPropias.documents
+                val hayOtraEnRevision = propias.any { doc ->
+                    doc.id != publicacionIdEditar && doc.getString("estado") == "PENDIENTE"
+                }
+
+                if (hayOtraEnRevision) {
+                    Toast.makeText(
+                        this@PublicarProductoActivity,
+                        "Ya tienes 1 publicación en revisión. Espera a que moderación la revise antes de enviar otra.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    binding.btnPublicar.isEnabled = true
+                    binding.btnPublicar.text = textoOriginalBoton
+                    return@launch
+                }
+
+                val slotId = if (publicacionIdEditar != null) {
+                    publicacionIdEditar!!
+                } else {
+                    if (propias.size >= 2) {
+                        Toast.makeText(
+                            this@PublicarProductoActivity,
+                            "Ya alcanzaste el límite máximo de 2 publicaciones por usuario. Elimina o edita una existente.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        binding.btnPublicar.isEnabled = true
+                        binding.btnPublicar.text = textoOriginalBoton
+                        return@launch
+                    }
+                    val idsOcupados = propias.map { it.id }.toSet()
+                    val slot1 = "${uidActual}_1"
+                    val slot2 = "${uidActual}_2"
+                    when {
+                        !idsOcupados.contains(slot1) -> slot1
+                        !idsOcupados.contains(slot2) -> slot2
+                        else -> throw IllegalStateException("No hay ranuras disponibles (máximo 2 publicaciones).")
+                    }
+                }
+
+                binding.btnPublicar.text = "Subiendo imágenes..."
+
                 val urlPerfilFinal = if (perfilBytesNuevos != null) {
                     CloudinaryHelper.subirImagenJpeg(perfilBytesNuevos!!)
                         ?: throw IllegalStateException("No se pudo subir la foto de perfil")
@@ -875,11 +939,7 @@ class PublicarProductoActivity : AppCompatActivity() {
                     )
                 }
 
-                val docRef = if (publicacionIdEditar != null) {
-                    db.collection("publicaciones").document(publicacionIdEditar!!)
-                } else {
-                    db.collection("publicaciones").document()
-                }
+                val docRef = db.collection("publicaciones").document(slotId)
 
                 val fechaFinal = if (publicacionIdEditar != null && fechaCreacionPrevia > 0L) {
                     fechaCreacionPrevia
@@ -920,31 +980,20 @@ class PublicarProductoActivity : AppCompatActivity() {
                     calificaciones = calificacionesPrevias
                 )
 
-                docRef.set(publicacion)
-                    .addOnSuccessListener {
-                        prefsEnvio.edit().putLong("ultimo_envio_$uidActual", System.currentTimeMillis()).apply()
-                        Toast.makeText(
-                            this@PublicarProductoActivity,
-                            "Publicación enviada a revisión del moderador",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        finish()
-                    }
-                    .addOnFailureListener { e ->
-                        binding.btnPublicar.isEnabled = true
-                        binding.btnPublicar.text = textoOriginalBoton
-                        Toast.makeText(
-                            this@PublicarProductoActivity,
-                            "Error al guardar: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                docRef.set(publicacion).awaitResult()
+
+                Toast.makeText(
+                    this@PublicarProductoActivity,
+                    "Publicación enviada a revisión del moderador",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
             } catch (e: Exception) {
                 binding.btnPublicar.isEnabled = true
                 binding.btnPublicar.text = textoOriginalBoton
                 Toast.makeText(
                     this@PublicarProductoActivity,
-                    e.message ?: "Error al subir imágenes",
+                    e.message ?: "Error al guardar publicación",
                     Toast.LENGTH_LONG
                 ).show()
             }

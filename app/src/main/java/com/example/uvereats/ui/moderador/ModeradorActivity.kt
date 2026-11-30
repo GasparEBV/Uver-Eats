@@ -25,6 +25,7 @@ import com.example.uvereats.utils.CampusZonas
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -227,8 +228,10 @@ class ModeradorActivity : AppCompatActivity() {
                     return@addSnapshotListener
                 }
 
-                listaCompletaTab = (snapshots?.toObjects(Publicacion::class.java) ?: emptyList())
-                    .sortedByDescending { it.anclada }
+                listaCompletaTab = snapshots?.documents?.mapNotNull { doc ->
+                    doc.toObject(Publicacion::class.java)?.apply { id = doc.id }
+                }?.sortedByDescending { it.anclada } ?: emptyList()
+
                 aplicarFiltroBusqueda()
             }
     }
@@ -266,6 +269,7 @@ class ModeradorActivity : AppCompatActivity() {
     }
 
     private fun aprobarPublicacion(pub: Publicacion) {
+        if (pub.id.isBlank()) return
         val cambios = mapOf<String, Any>(
             "estado" to "APROBADA",
             "activa" to true,
@@ -278,7 +282,7 @@ class ModeradorActivity : AppCompatActivity() {
                 Toast.makeText(this, "Publicación aprobada y visible", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al actualizar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Error al aprobar: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 
@@ -340,6 +344,7 @@ class ModeradorActivity : AppCompatActivity() {
     }
 
     private fun ejecutarRechazoConCorreo(pub: Publicacion, motivo: String) {
+        if (pub.id.isBlank()) return
         val cambios = mapOf<String, Any>(
             "estado" to "RECHAZADA",
             "activa" to false,
@@ -354,7 +359,7 @@ class ModeradorActivity : AppCompatActivity() {
                 abrirCorreoNotificacionRechazo(pub, motivo)
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al rechazar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Error al rechazar: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 
@@ -389,6 +394,7 @@ class ModeradorActivity : AppCompatActivity() {
     }
 
     private fun confirmarEliminacion(pub: Publicacion) {
+        if (pub.id.isBlank()) return
         AlertDialog.Builder(this)
             .setTitle("Eliminar publicación activa")
             .setMessage("¿Seguro que deseas eliminar \"${pub.nombreTienda}\"? Desaparecerá del directorio y del mapa.")
@@ -399,7 +405,7 @@ class ModeradorActivity : AppCompatActivity() {
                         Toast.makeText(this, "Publicación eliminada", Toast.LENGTH_SHORT).show()
                     }
                     .addOnFailureListener { e ->
-                        Toast.makeText(this, "Error al eliminar: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "Error al eliminar: ${e.message}", Toast.LENGTH_LONG).show()
                     }
             }
             .setNegativeButton("Cancelar", null)
@@ -407,6 +413,7 @@ class ModeradorActivity : AppCompatActivity() {
     }
 
     private fun alternarVerificacion(pub: Publicacion) {
+        if (pub.id.isBlank()) return
         val nuevoEstadoVerificado = !pub.verificado
         db.collection("publicaciones").document(pub.id)
             .update("verificado", nuevoEstadoVerificado)
@@ -418,9 +425,13 @@ class ModeradorActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Error al verificar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun alternarAnclado(pub: Publicacion) {
+        if (pub.id.isBlank()) return
         val nuevoAnclado = !pub.anclada
         db.collection("publicaciones").document(pub.id)
             .update("anclada", nuevoAnclado)
@@ -433,7 +444,7 @@ class ModeradorActivity : AppCompatActivity() {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al anclar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Error al anclar: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 
@@ -471,7 +482,7 @@ class ModeradorActivity : AppCompatActivity() {
                 id = View.generateViewId()
                 text = etiqueta
                 textSize = 13f
-                isChecked = idx == 1 // 3 días por defecto
+                isChecked = idx == 1
             }
             radioGroup.addView(rb)
         }
@@ -534,13 +545,15 @@ class ModeradorActivity : AppCompatActivity() {
             .addOnSuccessListener { docs ->
                 val batch = db.batch()
                 val userRef = db.collection("usuarios").document(uid)
-                batch.update(
+                batch.set(
                     userRef,
                     mapOf(
+                        "uid" to uid,
                         "baneado" to true,
                         "motivoBaneo" to motivo,
                         "baneadoHasta" to baneadoHasta
-                    )
+                    ),
+                    SetOptions.merge()
                 )
                 for (doc in docs) {
                     batch.update(
@@ -564,6 +577,9 @@ class ModeradorActivity : AppCompatActivity() {
                     .addOnFailureListener { e ->
                         Toast.makeText(this, "Error al suspender: ${e.message}", Toast.LENGTH_LONG).show()
                     }
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Error al consultar publicaciones: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 
